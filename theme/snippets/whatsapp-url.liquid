@@ -1,0 +1,20 @@
+{% doc %}
+  Outputs the wa.me chat URL (no markup, no surrounding whitespace) from the WhatsApp theme settings.
+  In the message setting, [product] becomes the product title on product pages and is removed everywhere else.
+  The caller guards on settings.whatsapp_number != blank.
+
+  @example
+  <a href="{% render 'whatsapp-url' %}">...</a>
+{%- enddoc -%}
+
+{%- liquid
+  assign message = settings.whatsapp_message
+  if template.name == 'product' and product != blank
+    assign message = message | replace: '[product]', product.title
+  else
+    assign message = message | replace: '[product]', ''
+  endif
+  assign message = message | strip | url_encode | replace: '+', '%20'
+  assign number = settings.whatsapp_number | remove: '+' | remove: ' ' | remove: '-' | remove: '(' | remove: ')' | strip | escape
+  echo 'https://wa.me/' | append: number | append: '?text=' | append: message
+-%}

@@ -1,0 +1,170 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-product",
+      "blocks": {
+        "title": {
+          "type": "title",
+          "settings": {}
+        },
+        "badges": {
+          "type": "badges",
+          "settings": {}
+        },
+        "rating": {
+          "type": "rating",
+          "settings": {}
+        },
+        "price": {
+          "type": "price",
+          "settings": {
+            "save_format": "amount"
+          }
+        },
+        "benefits": {
+          "type": "benefits",
+          "settings": {}
+        },
+        "variant_picker": {
+          "type": "variant_picker",
+          "settings": {}
+        },
+        "stock": {
+          "type": "stock",
+          "settings": {
+            "low_stock_threshold": 3
+          }
+        },
+        "bundles": {
+          "type": "bundles",
+          "settings": {
+            "bundle_2_percent": 15,
+            "bundle_3_percent": 20
+          }
+        },
+        "cross_sell": {
+          "type": "cross_sell",
+          "settings": {}
+        },
+        "buy_buttons": {
+          "type": "buy_buttons",
+          "settings": {
+            "show_dynamic_checkout": true,
+            "show_sticky": true
+          }
+        },
+        "delivery": {
+          "type": "delivery",
+          "settings": {
+            "cutoff_hour": 0,
+            "min_days": 2,
+            "max_days": 2,
+            "skip_friday": true
+          }
+        },
+        "trust": {
+          "type": "trust",
+          "settings": {}
+        },
+        "accordion_description": {
+          "type": "accordion",
+          "settings": {
+            "title": "Description",
+            "source": "description",
+            "open": true
+          }
+        },
+        "accordion_materials": {
+          "type": "accordion",
+          "settings": {
+            "title": "Materials & Care",
+            "source": "materials_care"
+          }
+        },
+        "accordion_shipping": {
+          "type": "accordion",
+          "settings": {
+            "title": "Shipping & Returns",
+            "source": "custom",
+            "content": "<p>Add your delivery, payment and exchange terms here.</p>"
+          }
+        },
+        "accordion_faq": {
+          "type": "accordion",
+          "settings": {
+            "title": "FAQ",
+            "source": "faq"
+          }
+        },
+        "share": {
+          "type": "share",
+          "settings": {}
+        }
+      },
+      "block_order": [
+        "badges",
+        "title",
+        "rating",
+        "price",
+        "benefits",
+        "variant_picker",
+        "stock",
+        "bundles",
+        "cross_sell",
+        "buy_buttons",
+        "delivery",
+        "trust",
+        "accordion_description",
+        "accordion_materials",
+        "accordion_shipping",
+        "accordion_faq",
+        "share"
+      ],
+      "settings": {
+        "group_media_by_color": true
+      }
+    },
+    "complete-the-look": {
+      "type": "complete-the-look",
+      "settings": {}
+    },
+    "product-reviews": {
+      "type": "product-reviews",
+      "blocks": {},
+      "block_order": [],
+      "settings": {}
+    },
+    "ugc-videos": {
+      "type": "ugc-videos",
+      "settings": {
+        "source": "product",
+        "highlight_heading": true
+      }
+    },
+    "product-recommendations": {
+      "type": "product-recommendations",
+      "settings": {
+        "limit": 4
+      }
+    },
+    "recently-viewed": {
+      "type": "recently-viewed",
+      "settings": {
+        "limit": 8
+      }
+    },
+    "product-marquee": {
+      "type": "product-marquee",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main",
+    "product-recommendations",
+    "product-marquee",
+    "complete-the-look",
+    "product-reviews",
+    "ugc-videos",
+    "recently-viewed"
+  ]
+}

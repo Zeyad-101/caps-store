@@ -1,0 +1,183 @@
+/* Notify me pop-up + corner tab (sections/notify-popup.liquid). The footer's dark ink and newsletter field, so the
+   signup reads as one family with the footer. Volt only on icons and the submit circle (never as text on white).
+   Motion: opacity + transform only, off under prefers-reduced-motion. */
+
+/* ---------- Pop-up ---------- */
+
+/* A non-modal dialog (see component-notify-popup.js): fixed and centred by hand, over its own dim layer, above the
+   header (--z-header 100). */
+.notify-popup-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgb(0 0 0 / 0.6);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.notify-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 111;
+  inline-size: min(760px, 100% - 32px);
+  block-size: fit-content;
+  max-block-size: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: var(--radius-panel);
+  color: var(--color-paper);
+  background: var(--color-ink);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.45);
+  opacity: 0;
+  transform: translateY(16px) scale(0.98);
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  &.is-open {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* No image: a narrower card. */
+  &:not(:has(.notify-popup__card--media)) {
+    inline-size: min(480px, 100% - 32px);
+  }
+}
+
+@starting-style {
+  .notify-popup.is-open {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+
+.notify-popup__card {
+  display: grid;
+
+  @media (min-width: 750px) {
+    &.notify-popup__card--media {
+      grid-template-columns: 300px minmax(0, 1fr);
+    }
+  }
+}
+
+/* The photo is a desktop extra: phones get the form straight away. */
+.notify-popup__media {
+  display: none;
+  position: relative;
+  min-block-size: 100%;
+  background: var(--color-carbon);
+
+  @media (min-width: 750px) {
+    display: block;
+  }
+}
+
+.notify-popup__image {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 50% 0%; /* the stand-in photo has the cap at the top */
+}
+
+.notify-popup__body {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  align-content: center;
+  padding: 48px 24px 24px;
+
+  @media (min-width: 750px) {
+    padding: 48px 40px 36px;
+  }
+}
+
+.notify-popup__close {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 50%;
+  color: var(--color-paper);
+  background: transparent;
+  cursor: pointer;
+
+  svg {
+    inline-size: 18px;
+    block-size: 18px;
+  }
+
+  &:hover {
+    background: rgb(255 255 255 / 0.1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.notify-popup__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: rgb(255 255 255 / 0.85);
+
+  svg {
+    flex-shrink: 0;
+    inline-size: 16px;
+    block-size: 16px;
+    color: var(--color-volt);
+  }
+}
+
+.notify-popup__heading {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(26px, 6vw, 36px);
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 1.1;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.notify-popup__text {
+  margin: 0 0 6px;
+  color: rgb(255 255 255 / 0.72);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.notify-popup .newsletter__form {
+  margin-block-start: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notify-popup {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* The dialog itself takes focus when it opens (so phones don't pop the keyboard up): no ring around the whole card. */
+.notify-popup:focus,
+.notify-popup:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.45);
+}

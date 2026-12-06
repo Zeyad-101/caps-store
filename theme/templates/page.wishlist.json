@@ -1,0 +1,14 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-wishlist",
+      "settings": {
+        "button_label": "Shop caps",
+        "button_link": "shopify://collections/caps"
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

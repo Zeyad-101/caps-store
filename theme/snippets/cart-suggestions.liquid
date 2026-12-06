@@ -1,0 +1,66 @@
+{% doc %}
+  "Add an accessory & get N% off" row of the cart drawer (spec section 11 item 3). Renders nothing when no
+  collection resolves or it has nothing to suggest.
+
+  Collection: the first collection of the first real line whose `custom.cross_sell_collection` metafield is set,
+  else the `cart_cross_sell_collection` theme setting. Products: available, not already in the cart (the gift
+  wrap line included), up to `cart_cross_sell_count`. The row scrolls sideways with snap and opts out of the
+  drawer's swipe-to-close ([data-swipe-ignore]).
+
+  @param {object} [line] - The first non-gift-wrap cart line (cart.items entry).
+
+  @example
+  {% render 'cart-suggestions', line: first_line %}
+{% enddoc %}
+
+{%- liquid
+  assign source = nil
+  for owner in line.product.collections
+    assign candidate = owner.metafields.custom.cross_sell_collection.value
+    if candidate != blank
+      assign source = candidate
+      break
+    endif
+  endfor
+  if source == blank
+    assign source = settings.cart_cross_sell_collection
+  endif
+
+  assign percent = settings.bundle_discount_percent | default: 0 | plus: 0
+  assign cart_ids = '|'
+  for item in cart.items
+    assign cart_ids = cart_ids | append: item.product_id | append: '|'
+  endfor
+
+  assign shown = 0
+  capture cards
+    if source != blank
+      for product in source.products limit: 24
+        if shown >= settings.cart_cross_sell_count
+          break
+        endif
+        assign needle = '|' | append: product.id | append: '|'
+        if product.available
+          unless cart_ids contains needle
+            render 'cart-suggestion', product: product, percent: percent
+            assign shown = shown | plus: 1
+          endunless
+        endif
+      endfor
+    endif
+  endcapture
+-%}
+
+{%- if shown > 0 -%}
+  <section class="cart-suggest" aria-labelledby="CartSuggestTitle">
+    <div class="cart-suggest__head">
+      <h3 class="cart-suggest__title" id="CartSuggestTitle">{{ 'cart.drawer.accessory_heading' | t }}</h3>
+      {%- if percent > 0 -%}
+        <span class="cart-chip cart-suggest__chip">{{ 'cart.drawer.percent_off' | t: percent: percent }}</span>
+      {%- endif -%}
+    </div>
+    <ul class="cart-suggest__list" role="list" data-suggest-list data-swipe-ignore>
+      {{- cards -}}
+    </ul>
+  </section>
+{%- endif -%}

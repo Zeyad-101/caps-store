@@ -1,0 +1,48 @@
+{% doc %}
+  The store logo. Never a link: the caller wraps it (the header adds the home link and its label).
+  Draws the chrome SVG symbol from the `logo-symbol` snippet, or the merchant's `logo` setting image when set.
+  Needs {% render 'logo-symbol' %} once on the page and assets/component-logo.css (layout/theme.liquid).
+
+  @param {string} [context] - 'header' (default), 'footer' or 'drawer'. Sets the size class.
+  @param {boolean} [animate] - Spin the logo (and sweep the shine) every 7.2s. Header only.
+
+  @example
+  {% render 'logo', context: 'header', animate: true %}
+{% enddoc %}
+
+{%- liquid
+  assign brand_name = settings.copyright_name | default: shop.name
+  assign logo_context = context | default: 'header'
+  assign logo_class = 'logo logo--' | append: logo_context
+  if animate
+    assign logo_class = logo_class | append: ' logo--animate'
+  endif
+  if settings.logo != blank
+    assign logo_class = logo_class | append: ' logo--custom'
+  endif
+-%}
+
+{%- liquid
+  assign logo_style = ''
+  if logo_context == 'header'
+    assign logo_style = '--logo-width: ' | append: settings.logo_width | default: 200 | append: 'px;'
+  endif
+  if settings.logo != blank
+    assign logo_style = logo_style | append: ' --logo-ratio: ' | append: settings.logo.aspect_ratio | append: ';'
+  endif
+-%}
+
+<span class="{{ logo_class }}"{% if logo_style != blank %} style="{{ logo_style | strip }}"{% endif %}>
+  {%- if settings.logo != blank -%}
+    {%- render 'responsive-image',
+      image: settings.logo,
+      sizes: '(min-width: 1024px) 300px, 140px',
+      widths: '140,200,300,400,600',
+      loading: 'eager',
+      class: 'logo__image',
+      alt: brand_name
+    -%}
+  {%- else -%}
+    <svg class="logo__svg" aria-hidden="true" focusable="false"><use href="#demo-logo"></use></svg>
+  {%- endif -%}
+</span>

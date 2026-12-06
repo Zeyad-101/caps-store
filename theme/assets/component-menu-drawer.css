@@ -1,0 +1,536 @@
+/*
+ * Mobile menu drawer. Penpot OV/02 (notes section 3), spec section 6.
+ * A modal <dialog> from the left: 342px ink panel, scrim on ::backdrop, slide on transform only.
+ * Level 1 and the pinned footer share the drawer; each level 2 panel slides over level 1 (above the footer).
+ * Closed state is `translateX(-100%)`; JS adds `.is-open` one frame after showModal() so the slide has a start.
+ */
+
+.menu-drawer {
+  --menu-drawer-width: 342px;
+  --menu-drawer-slide: 300ms;
+  --menu-drawer-level-slide: 240ms;
+  --menu-drawer-faded: rgb(255 255 255 / 0.5);
+
+  inset-block: 0;
+  inset-inline: 0 auto;
+  inline-size: min(var(--menu-drawer-width), 100%);
+  max-inline-size: none;
+  block-size: 100vh;
+  block-size: 100dvh;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--color-ink);
+  box-shadow: 16px 0 48px rgb(0 0 0 / 0.4);
+  color: var(--color-paper);
+  touch-action: pan-y;
+  transform: translateX(-100%);
+  transition: transform var(--menu-drawer-slide) ease-out;
+
+  &:dir(rtl) {
+    transform: translateX(100%);
+  }
+
+  &.is-open {
+    transform: none;
+  }
+
+  &::backdrop {
+    background: var(--scrim);
+    opacity: 0;
+    transition: opacity var(--menu-drawer-slide) ease-out;
+  }
+
+  &.is-open::backdrop {
+    opacity: 1;
+  }
+
+  /* The hamburger is hidden from 1024px; the drawer goes with it. */
+  @media (min-width: 1024px) {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &::backdrop {
+      transition: none;
+    }
+  }
+}
+
+.menu-drawer__inner {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+}
+
+/* Level 1 and the level 2 panels stack in here; the footer sits below and never scrolls away. */
+.menu-drawer__stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.menu-drawer__root,
+.menu-drawer__panel {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+}
+
+/* The display above would beat the UA [hidden] rule: closed panels must leave the tab order and a11y tree. */
+.menu-drawer__panel[hidden] {
+  display: none;
+}
+
+.menu-drawer__panel {
+  position: absolute;
+  inset: 0;
+  background: var(--color-ink);
+  transform: translateX(100%);
+  transition: transform var(--menu-drawer-level-slide) ease-out;
+
+  &:dir(rtl) {
+    transform: translateX(-100%);
+  }
+
+  &.is-open {
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* ---------- Top bar ---------- */
+
+.menu-drawer__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  block-size: 64px;
+  padding-inline: 16px;
+  border-block-end: 1px solid var(--border-dark);
+}
+
+.menu-drawer__logo {
+  display: block;
+  border-radius: var(--radius-control);
+  color: inherit;
+  text-decoration: none;
+}
+
+.menu-drawer__close {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 40px;
+  block-size: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border-dark-strong);
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+
+  &:focus-visible {
+    box-shadow:
+      var(--focus-ring),
+      inset 0 0 0 1px var(--border-dark-strong);
+  }
+}
+
+.menu-drawer__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: inherit;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.086em;
+  text-transform: uppercase;
+
+  .icon {
+    font-size: 18px;
+  }
+
+  &:dir(rtl) .icon {
+    transform: scaleX(-1);
+  }
+}
+
+/* ---------- Scrolling body ---------- */
+
+.menu-drawer__scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding: 8px 16px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.menu-drawer__item + .menu-drawer__item {
+  border-block-start: 1px solid var(--border-dark);
+}
+
+/* ---------- Level 1 links ---------- */
+
+.menu-drawer__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  inline-size: 100%;
+  min-block-size: 60px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: inherit;
+  font-family: var(--font-heading);
+  font-size: 28px;
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 1;
+  overflow-wrap: anywhere;
+  text-align: start;
+  text-decoration: none;
+  text-transform: uppercase;
+
+  .icon {
+    font-size: 22px;
+  }
+
+  &:dir(rtl) .icon {
+    transform: scaleX(-1);
+  }
+}
+
+.menu-drawer__dot {
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-inline-start: 10px;
+  border-radius: 50%;
+  background: var(--color-volt);
+  vertical-align: 0.15em;
+}
+
+/* ---------- Category tiles ---------- */
+
+.menu-drawer__tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-block-start: 20px;
+}
+
+.menu-drawer__tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 150 / 128;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--color-carbon);
+  color: var(--color-paper);
+  text-decoration: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0) 65%);
+  }
+}
+
+.menu-drawer__tile-image {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.menu-drawer__tile-label {
+  position: absolute;
+  inset-block-end: 15px;
+  inset-inline: 12px;
+  z-index: 1;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.086em;
+  text-transform: uppercase;
+}
+
+/* ---------- Utility links ---------- */
+
+.menu-drawer__utility {
+  margin-block-start: 20px;
+}
+
+.menu-drawer__utility-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 52px;
+  border-radius: var(--radius-control);
+  color: inherit;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+
+  .icon {
+    font-size: 18px;
+  }
+}
+
+.menu-drawer__count {
+  color: var(--menu-drawer-faded);
+}
+
+/* ---------- Level 2 ---------- */
+
+.menu-drawer__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-block-size: 56px;
+}
+
+.menu-drawer__title {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+
+  /* A programmatic focus target only (like <main>): no ring on it. */
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: none;
+  }
+}
+
+.menu-drawer__shop-all {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 52px;
+  border-radius: var(--radius-control);
+  color: inherit;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.menu-drawer__child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 52px;
+  border-radius: var(--radius-control);
+  color: inherit;
+  font-family: var(--font-body);
+  text-decoration: none;
+
+  .icon {
+    margin-inline-start: auto;
+    font-size: 16px;
+    opacity: 0.5;
+  }
+
+  &:dir(rtl) .icon {
+    transform: scaleX(-1);
+  }
+}
+
+.menu-drawer__child-name {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.menu-drawer__child-count {
+  color: var(--menu-drawer-faded);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* ---------- Featured card ---------- */
+
+.menu-drawer__eyebrow {
+  margin-block: 24px 12px;
+  color: rgb(255 255 255 / 0.6);
+  font-family: var(--font-body);
+  font-size: var(--text-label-size);
+  font-weight: 600;
+  line-height: var(--text-label-line);
+  letter-spacing: var(--text-label-tracking);
+  text-transform: uppercase;
+}
+
+.menu-drawer__featured {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-block-size: 150px;
+  padding: 16px;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--color-carbon);
+  box-shadow: inset 0 0 0 1px var(--border-dark-strong);
+  color: var(--color-paper);
+  text-decoration: none;
+
+  &:focus-visible {
+    box-shadow:
+      var(--focus-ring),
+      inset 0 0 0 1px var(--border-dark-strong);
+  }
+
+  /* Keeps the text legible over any image; also the card's fill when there is none. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.1) 80%);
+  }
+
+  > * {
+    position: relative;
+  }
+}
+
+.menu-drawer__featured-image {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.menu-drawer__featured-eyebrow {
+  color: var(--color-volt);
+  font-family: var(--font-body);
+  font-size: var(--text-label-size);
+  font-weight: 600;
+  line-height: var(--text-label-line);
+  letter-spacing: var(--text-label-tracking);
+  text-transform: uppercase;
+}
+
+.menu-drawer__featured-title {
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.menu-drawer__featured-cta {
+  margin-block-start: auto;
+  padding-block-start: 12px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Pinned footer ---------- */
+
+.menu-drawer__footer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 16px 24px;
+  border-block-start: 1px solid var(--border-dark);
+  background: var(--color-ink);
+}
+
+.menu-drawer__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  block-size: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--color-volt);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.086em;
+  text-decoration: none;
+  text-transform: uppercase;
+
+  .icon {
+    font-size: 18px;
+  }
+}
+
+.menu-drawer__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.menu-drawer__socials {
+  display: flex;
+  margin: 0;
+  /* The 40px hit areas are wider than the 20px icons: pull the first back onto the gutter. */
+  margin-inline-start: -10px;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-drawer__social {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--radius-pill);
+  color: inherit;
+  font-size: 20px;
+}
+
+.menu-drawer__locale {
+  color: rgb(255 255 255 / 0.7);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+}

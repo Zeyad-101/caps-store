@@ -1,0 +1,175 @@
+{%- comment -%}
+  Product marquee (owner brief 2026-12-01): an endless, smoothly scrolling strip of product photos in random order,
+  each with only its price underneath; every item links to its product. Pauses on hover and keyboard focus, has a
+  pause button (WCAG 2.2.2) and stands still under reduced motion (the strip then scrolls by hand). Photos are lazy.
+  Products: the picked collection, or the whole catalogue when none is picked; the current product is skipped.
+  The inline script shuffles the items before first paint, then appends an aria-hidden copy so the loop is seamless.
+{%- endcomment -%}
+{%- liquid
+  assign source = section.settings.collection
+  if source == blank
+    assign source = collections.all
+  endif
+  assign max_items = section.settings.count | plus: 0
+  assign item_count = 0
+  assign marquee_id = 'ProductMarquee-' | append: section.id
+  assign marquee_label = section.settings.heading
+  if marquee_label == blank
+    assign marquee_label = 'sections.product_marquee.region' | t
+  endif
+-%}
+{%- capture items -%}
+  {%- for p in source.products limit: 60 -%}
+    {%- if p.featured_image == blank or p.id == product.id -%}{%- continue -%}{%- endif -%}
+    <li class="pmarquee__item">
+      <a class="pmarquee__link" href="{{ p.url }}">
+        <span class="pmarquee__media">
+          {{- p.featured_image | image_url: width: 480 | image_tag: widths: '240,360,480', sizes: '(min-width: 1024px) 220px, 150px', loading: 'lazy', alt: p.title, class: 'pmarquee__image' -}}
+        </span>
+        <span class="pmarquee__price">{{ p.price | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code }}</span>
+      </a>
+    </li>
+    {%- assign item_count = item_count | plus: 1 -%}
+    {%- if item_count >= max_items -%}{%- break -%}{%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- if item_count > 1 -%}
+  {{ 'section-product-marquee.css' | asset_url | stylesheet_tag }}
+  <section
+    class="pmarquee section-rhythm"
+    data-rhythm="light"
+    id="{{ marquee_id }}"
+    style="--section-pt: {{ section.settings.padding_top }}px; --section-pb: {{ section.settings.padding_bottom }}px; --pmarquee-duration: {{ item_count | times: section.settings.seconds_per_item }}s;"
+    aria-label="{{ marquee_label | escape }}"
+  >
+    {%- if section.settings.heading != blank -%}
+      <h2 class="pmarquee__heading text-h2 container">{{ section.settings.heading | escape }}</h2>
+    {%- endif -%}
+    <div class="pmarquee__viewport">
+      <div class="pmarquee__track">
+        <ul class="pmarquee__list" role="list">{{ items }}</ul>
+      </div>
+    </div>
+    <div class="pmarquee__controls container">
+      <button type="button" class="pmarquee__pause" aria-pressed="false" aria-controls="{{ marquee_id }}" aria-label="{{ 'sections.product_marquee.pause' | t }}">
+        {%- render 'icon', name: 'pause' -%}
+        {%- render 'icon', name: 'play' -%}
+      </button>
+    </div>
+    <script>
+      (() => {
+        const root = document.getElementById({{ marquee_id | json }});
+        const track = root?.querySelector('.pmarquee__track');
+        const list = track?.querySelector('.pmarquee__list');
+        if (!list) return;
+        // Random order on every visit (the server's order is the fallback without JavaScript).
+        const items = [...list.children];
+        for (let i = items.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [items[i], items[j]] = [items[j], items[i]];
+        }
+        list.append(...items);
+        // A second, hidden copy makes the -50% loop seamless.
+        const copy = list.cloneNode(true);
+        copy.setAttribute('aria-hidden', 'true');
+        copy.querySelectorAll('a').forEach((a) => (a.tabIndex = -1));
+        track.append(copy);
+        root.classList.add('is-ready');
+        // A finger on the strip holds it (and lets it be swiped); it moves again 2.5 s after the finger lifts.
+        let release;
+        root.addEventListener('touchstart', () => {
+          clearTimeout(release);
+          root.setAttribute('data-touching', '');
+        }, { passive: true });
+        root.addEventListener('touchend', () => {
+          release = setTimeout(() => root.removeAttribute('data-touching'), 2500);
+        }, { passive: true });
+        const pause = root.querySelector('.pmarquee__pause');
+        pause?.addEventListener('click', () => {
+          const paused = pause.getAttribute('aria-pressed') != 'true';
+          pause.setAttribute('aria-pressed', String(paused));
+          root.toggleAttribute('data-paused', paused);
+        });
+      })();
+    </script>
+  </section>
+{%- elsif request.design_mode -%}
+  <p class="container">{{ 'sections.product_marquee.empty_hint' | t }}</p>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.product_marquee.name",
+  "tag": "div",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:sections.product_marquee.settings.heading.label",
+      "info": "t:sections.product_marquee.settings.heading.info"
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "t:sections.product_marquee.settings.collection.label",
+      "info": "t:sections.product_marquee.settings.collection.info"
+    },
+    {
+      "type": "range",
+      "id": "count",
+      "min": 6,
+      "max": 30,
+      "step": 2,
+      "unit": "t:sections.product_marquee.settings.count.unit",
+      "label": "t:sections.product_marquee.settings.count.label",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "seconds_per_item",
+      "min": 2,
+      "max": 8,
+      "step": 1,
+      "unit": "t:sections.product_marquee.settings.seconds_per_item.unit",
+      "label": "t:sections.product_marquee.settings.seconds_per_item.label",
+      "info": "t:sections.product_marquee.settings.seconds_per_item.info",
+      "default": 4
+    },
+    {
+      "type": "header",
+      "content": "t:sections.spacing.header"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 8,
+      "unit": "t:sections.spacing.unit",
+      "label": "t:sections.spacing.padding_top",
+      "info": "t:sections.spacing.padding_top_info",
+      "default": 32
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 8,
+      "unit": "t:sections.spacing.unit",
+      "label": "t:sections.spacing.padding_bottom",
+      "info": "t:sections.spacing.padding_bottom_info",
+      "default": 64
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.product_marquee.name"
+    }
+  ]
+}
+{% endschema %}

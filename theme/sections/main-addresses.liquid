@@ -1,0 +1,69 @@
+{{ 'section-account.css' | asset_url | stylesheet_tag }}
+
+<div class="account container account--wide">
+  <h1 class="visually-hidden">{{ 'customer.addresses.title' | t }}</h1>
+
+  <p><a href="{{ routes.account_url }}">{{ 'customer.addresses.back' | t }}</a></p>
+
+  {%- paginate customer.addresses by 20 -%}
+    {%- if customer.addresses.size == 0 -%}
+      <p>{{ 'customer.addresses.none' | t }}</p>
+    {%- else -%}
+      <ul role="list" class="address-list">
+        {%- for address in customer.addresses -%}
+          <li class="address-list__item">
+            {%- if address == customer.default_address -%}
+              <p><strong>{{ 'customer.addresses.default' | t }}</strong></p>
+            {%- endif -%}
+            {{ address | format_address }}
+            <details class="address-list__edit">
+              <summary>{{ 'customer.addresses.edit' | t }}</summary>
+              {%- assign update_label = 'customer.addresses.update' | t -%}
+              {%- render 'address-form', address: address, key: address.id, submit_label: update_label -%}
+              <form method="post" action="{{ address.url }}" class="address-list__delete">
+                <input type="hidden" name="_method" value="delete">
+                <button type="submit">{{ 'customer.addresses.delete' | t }}</button>
+              </form>
+            </details>
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+
+    {% render 'pagination', paginate: paginate %}
+  {%- endpaginate -%}
+
+  <h2>{{ 'customer.addresses.add_title' | t }}</h2>
+
+  {%- assign add_label = 'customer.addresses.add' | t -%}
+  {%- render 'address-form', address: customer.new_address, key: 'new', submit_label: add_label -%}
+
+  <script>
+    // Governorate list follows the chosen country (data-provinces from all_country_option_tags).
+    for (const form of document.querySelectorAll('[data-address-form]')) {
+      const country = form.querySelector('[data-address-country]');
+      const province = form.querySelector('[data-address-province]');
+      const field = form.querySelector('[data-address-province-field]');
+      if (country.dataset.default) country.value = country.dataset.default;
+      const fill = (keep) => {
+        let list = [];
+        try {
+          list = JSON.parse(country.selectedOptions[0]?.dataset.provinces || '[]');
+        } catch {}
+        province.replaceChildren(...list.map(([value, label]) => new Option(label, value)));
+        field.hidden = !list.length;
+        province.disabled = !list.length;
+        if (keep && province.dataset.default) province.value = province.dataset.default;
+      };
+      country.addEventListener('change', () => fill(false));
+      fill(true);
+    }
+  </script>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.main_addresses.name",
+  "settings": []
+}
+{% endschema %}

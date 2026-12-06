@@ -1,0 +1,102 @@
+{%- layout none -%}
+{%- comment -%}
+  Gift card page (the link in the gift card email). Standalone page, no store header or footer: the card with the
+  balance, the code (with copy), a QR code for in-person use, Apple Wallet when Shopify offers it, a print button and
+  the expired / disabled states. All copy comes from locales/en.default.json.
+{%- endcomment -%}
+{%- liquid
+  assign brand_name = settings.copyright_name | default: shop.name
+  assign balance = gift_card.balance | money_without_currency | remove: '.00' | append: ' ' | append: gift_card.currency
+  assign initial = gift_card.initial_value | money_without_currency | remove: '.00' | append: ' ' | append: gift_card.currency
+  assign usable = true
+  if gift_card.expired or gift_card.enabled == false
+    assign usable = false
+  endif
+-%}
+<!doctype html>
+<html lang="{{ request.locale.iso_code }}">
+  <head>
+    {% render 'head' %}
+    <meta name="robots" content="noindex, nofollow">
+    {{ content_for_header }}
+    <style>
+      .gift { min-block-size: 100svh; display: grid; place-items: center; padding: 32px 16px; background: var(--color-fog); }
+      .gift__card { inline-size: min(100%, 440px); padding: 32px 24px; border-radius: var(--radius-card, 16px); background: var(--color-paper); text-align: center; }
+      .gift__brand { margin: 0 0 24px; font-family: var(--font-heading); font-weight: 900; font-stretch: 125%; font-size: 20px; text-transform: uppercase; }
+      .gift__title { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+      .gift__balance { margin: 0; font-family: var(--font-heading); font-weight: 900; font-stretch: 125%; font-size: 40px; }
+      .gift__initial, .gift__expiry { margin: 4px 0 0; font-size: 14px; color: var(--color-concrete); }
+      .gift__state { margin: 16px 0 0; padding: 10px 14px; border: 2px solid var(--color-ink); border-radius: var(--radius-control, 8px); font-weight: 700; }
+      .gift__code { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 24px 0 0; }
+      .gift__code-value { padding: 10px 14px; border: 1px dashed var(--color-concrete); border-radius: var(--radius-control, 8px); font-size: 18px; font-weight: 700; letter-spacing: 0.08em; }
+      .gift__button { min-block-size: 44px; padding: 0 18px; border: 1px solid var(--color-ink); border-radius: 999px; background: var(--color-paper); color: var(--color-ink); font: inherit; font-weight: 600; cursor: pointer; }
+      .gift__button--primary { background: var(--color-ink); color: var(--color-paper); }
+      .gift__qr { display: flex; justify-content: center; margin: 24px 0 0; }
+      .gift__qr img, .gift__qr canvas { inline-size: 160px; block-size: 160px; }
+      .gift__actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 24px 0 0; }
+      .gift__wallet img { block-size: 44px; inline-size: auto; }
+      @media print { .gift { background: none; } .gift__actions, .gift__copy { display: none; } }
+    </style>
+  </head>
+  <body>
+    <main class="gift" id="MainContent">
+      <div class="gift__card">
+        <p class="gift__brand">{{ brand_name | escape }}</p>
+        <h1 class="gift__title">{{ 'gift_card.title' | t }}</h1>
+        <p class="gift__balance"><span class="visually-hidden">{{ 'gift_card.balance' | t }}: </span>{{ balance }}</p>
+        {%- if gift_card.balance != gift_card.initial_value -%}
+          <p class="gift__initial">{{ 'gift_card.initial' | t: amount: initial }}</p>
+        {%- endif -%}
+        {%- if gift_card.expires_on and usable -%}
+          <p class="gift__expiry">{{ 'gift_card.expires_on' | t: date: gift_card.expires_on | date: format: 'date' }}</p>
+        {%- endif -%}
+
+        {%- if gift_card.expired -%}
+          <p class="gift__state" role="status">{{ 'gift_card.expired' | t }}</p>
+        {%- elsif gift_card.enabled == false -%}
+          <p class="gift__state" role="status">{{ 'gift_card.disabled' | t }}</p>
+        {%- else -%}
+          <div class="gift__code">
+            <span class="gift__code-value" id="GiftCardCode">{{ gift_card.code | format_code }}</span>
+            <button type="button" class="gift__button gift__copy" data-copy="{{ gift_card.code | escape }}" data-copied="{{ 'gift_card.copied' | t }}" aria-describedby="GiftCardCode">{{ 'gift_card.copy' | t }}</button>
+          </div>
+          <p class="visually-hidden" role="status" data-copy-status></p>
+          <div class="gift__qr" data-qr="{{ gift_card.qr_identifier | escape }}" role="img" aria-label="{{ 'gift_card.qr_label' | t }}"></div>
+        {%- endif -%}
+
+        <div class="gift__actions">
+          {%- if usable -%}
+            <a class="gift__button gift__button--primary" href="{{ shop.url }}" style="display:inline-grid;place-items:center;text-decoration:none">{{ 'gift_card.continue' | t }}</a>
+            <button type="button" class="gift__button" data-print>{{ 'gift_card.print' | t }}</button>
+            {%- if gift_card.pass_url -%}
+              <a class="gift__wallet" href="{{ gift_card.pass_url }}">
+                <img src="{{ 'gift-card/add-to-apple-wallet.svg' | shopify_asset_url }}" width="120" height="40" alt="{{ 'gift_card.apple_wallet' | t }}" loading="lazy">
+              </a>
+            {%- endif -%}
+          {%- else -%}
+            <a class="gift__button gift__button--primary" href="{{ shop.url }}" style="display:inline-grid;place-items:center;text-decoration:none">{{ 'gift_card.continue' | t }}</a>
+          {%- endif -%}
+        </div>
+      </div>
+    </main>
+
+    {%- if usable -%}
+      <script src="{{ 'vendor/qrcode.js' | shopify_asset_url }}" defer></script>
+      <script>
+        // Runs after the deferred QR library (DOMContentLoaded fires once deferred scripts have run).
+        addEventListener('DOMContentLoaded', () => {
+          const qr = document.querySelector('[data-qr]');
+          if (qr && window.QRCode) new QRCode(qr, { text: qr.dataset.qr, width: 160, height: 160 });
+          document.querySelector('[data-print]')?.addEventListener('click', () => window.print());
+          const copy = document.querySelector('[data-copy]');
+          copy?.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(copy.dataset.copy);
+              document.querySelector('[data-copy-status]').textContent = copy.dataset.copied;
+            } catch {}
+          });
+        });
+      </script>
+    {%- endif -%}
+  </body>
+</html>

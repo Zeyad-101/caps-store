@@ -1,0 +1,339 @@
+{%- comment -%}
+  Footer: brand + socials | three menu columns | newsletter, then the COD strip, the (c) line with the payment
+  chip and a giant decorative wordmark. Column headings are the menu titles. A menu that is blank or points at a
+  missing menu renders nothing (no empty heading).
+  Below 750px the menu columns are accordions (<footer-accordion>, first one open). Without JS the toggle buttons
+  stay disabled and every list is visible.
+  Newsletter: snippets/newsletter-form.liquid (<newsletter-form>, loaded below on first focus) sits inside .footer__newsletter.
+{%- endcomment -%}
+
+{%- liquid
+  assign brand_name = settings.copyright_name | default: shop.name
+  assign show_instagram = false
+  if section.settings.show_instagram and settings.instagram_url != blank
+    assign show_instagram = true
+  endif
+  assign show_whatsapp = false
+  if section.settings.show_whatsapp and settings.whatsapp_number != blank
+    assign show_whatsapp = true
+  endif
+
+  assign has_menus = false
+  if section.settings.menu_1.links.size > 0 or section.settings.menu_2.links.size > 0 or section.settings.menu_3.links.size > 0
+    assign has_menus = true
+  endif
+
+  assign newsletter_note = section.settings.newsletter_note
+  if newsletter_note == blank and shop.privacy_policy != blank
+    assign privacy_text = 'footer.privacy_policy' | t
+    capture privacy_link
+      echo '<a href="' | append: shop.privacy_policy.url | append: '">' | append: privacy_text | append: '</a>'
+    endcapture
+    assign newsletter_note = 'footer.newsletter_note_html' | t: link: privacy_link
+  endif
+
+  assign show_newsletter = false
+  if section.settings.newsletter_heading != blank or section.settings.newsletter_text != blank or newsletter_note != blank
+    assign show_newsletter = true
+  endif
+  comment
+    The home page has its own "Notify me" signup just above the footer; two forms in a row read as a mistake.
+  endcomment
+  if request.page_type == 'index' and section.settings.newsletter_hide_on_home
+    assign show_newsletter = false
+  endif
+-%}
+
+{{ 'section-footer.css' | asset_url | stylesheet_tag }}
+
+<footer class="footer">
+  <div class="footer__inner container">
+    <div class="footer__top{% unless show_newsletter %} footer__top--no-news{% endunless %}">
+      <div class="footer__brand">
+        <a
+          class="footer__logo"
+          href="{{ routes.root_url }}"
+          aria-label="{{ 'header.home_label' | t: shop: brand_name }}"
+        >
+          {%- render 'logo', context: 'footer' -%}
+        </a>
+        {%- if section.settings.brand_line != blank -%}
+          <p class="footer__brand-line">{{ section.settings.brand_line | escape }}</p>
+        {%- endif -%}
+      </div>
+
+      {%- if show_newsletter -%}
+        <div class="footer__newsletter">
+          {%- if section.settings.newsletter_heading != blank -%}
+            <h2 class="footer__newsletter-title">{{ section.settings.newsletter_heading | escape }}</h2>
+          {%- endif -%}
+          {%- if section.settings.newsletter_text != blank -%}
+            <p class="footer__newsletter-text">{{ section.settings.newsletter_text | escape }}</p>
+          {%- endif -%}
+          {%- render 'newsletter-form', section_id: section.id, note: newsletter_note -%}
+          {%- comment -%} The ajax signup loads on the first focus inside the form; a submit before that is a normal POST. {%- endcomment -%}
+          <script type="module">
+            document
+              .getElementById('NewsletterForm-{{ section.id }}')
+              ?.addEventListener('focusin', () => import('{{ 'component-newsletter.js' | asset_url }}').catch(() => {}), { once: true });
+          </script>
+        </div>
+      {%- endif -%}
+
+      {%- if has_menus -%}
+        <footer-accordion class="footer__menus">
+          {%- for n in (1..3) -%}
+            {%- liquid
+              case n
+                when 1
+                  assign menu = section.settings.menu_1
+                when 2
+                  assign menu = section.settings.menu_2
+                else
+                  assign menu = section.settings.menu_3
+              endcase
+            -%}
+            {%- if menu.links.size > 0 -%}
+              <nav class="footer__menu" aria-label="{{ menu.title | escape }}">
+                <h2 class="footer__heading text-label">
+                  <button
+                    type="button"
+                    class="footer__toggle"
+                    aria-expanded="true"
+                    aria-controls="FooterMenu-{{ n }}"
+                    disabled
+                  >
+                    <span>{{ menu.title | escape }}</span>
+                    {%- render 'icon', name: 'plus' -%}
+                    {%- render 'icon', name: 'minus' -%}
+                  </button>
+                </h2>
+                <ul class="footer__links" id="FooterMenu-{{ n }}" role="list">
+                  {%- for link in menu.links -%}
+                    <li>
+                      <a
+                        class="footer__link"
+                        href="{{ link.url }}"
+                        {% if link.current %}aria-current="page"{% endif %}
+                      >{{ link.title | escape }}</a>
+                    </li>
+                  {%- endfor -%}
+                </ul>
+              </nav>
+            {%- endif -%}
+          {%- endfor -%}
+        </footer-accordion>
+      {%- elsif request.design_mode -%}
+        <p class="footer__editor-hint" role="note">{{ 'footer.menus_missing_editor' | t }}</p>
+      {%- endif -%}
+
+      {%- if show_instagram or show_whatsapp -%}
+        <ul class="footer__socials" role="list" aria-label="{{ 'footer.socials' | t }}">
+          {%- if show_instagram -%}
+            <li>
+              <a
+                class="footer__social"
+                href="{{ settings.instagram_url | escape }}"
+                target="_blank"
+                rel="noopener"
+                aria-label="{{ 'footer.instagram' | t }} {{ 'accessibility.opens_new_tab' | t }}"
+              >
+                {%- render 'icon', name: 'instagram' -%}
+              </a>
+            </li>
+          {%- endif -%}
+          {%- if show_whatsapp -%}
+            <li>
+              <a
+                class="footer__social"
+                href="{% render 'whatsapp-url' %}"
+                target="_blank"
+                rel="noopener"
+                aria-label="{{ 'footer.whatsapp' | t }} {{ 'accessibility.opens_new_tab' | t }}"
+              >
+                {%- render 'icon', name: 'whatsapp' -%}
+              </a>
+            </li>
+          {%- endif -%}
+        </ul>
+      {%- endif -%}
+    </div>
+
+    {%- if section.settings.cod_message != blank -%}
+      <p class="footer__cod">
+        {%- render 'icon', name: 'truck' -%}
+        <span>{{ section.settings.cod_message | escape }}</span>
+      </p>
+    {%- endif -%}
+
+    <div class="footer__bottom">
+      <p class="footer__copyright">© {{ 'now' | date: '%Y' }} {{ brand_name | escape }}. {{ 'footer.rights' | t }}</p>
+      {%- if section.settings.payment_label != blank -%}
+        <div class="footer__payment">
+          <span class="footer__payment-label text-label">{{ 'footer.payment' | t }}</span>
+          <span class="footer__chip">
+            {%- render 'icon', name: 'banknote' -%}
+            <span>{{ section.settings.payment_label | escape }}</span>
+          </span>
+        </div>
+      {%- endif -%}
+    </div>
+
+    {%- if section.settings.show_wordmark -%}
+      <div aria-hidden="true" class="footer__wordmark">{{ 'footer.wordmark' | t }}</div>
+    {%- endif -%}
+  </div>
+</footer>
+
+{%- if has_menus -%}
+  <script type="module">
+  customElements.get("footer-accordion") || customElements.define("footer-accordion", class extends HTMLElement {
+    connectedCallback() {
+      const wide = matchMedia("(min-width: 750px)");
+      const buttons = [...this.querySelectorAll("button[aria-controls]")];
+      const set = (button, open) => {
+        button.setAttribute("aria-expanded", open);
+        document.getElementById(button.getAttribute("aria-controls")).hidden = !open;
+      };
+      const sync = () => buttons.forEach((button, i) => {
+        button.disabled = wide.matches;
+        set(button, wide.matches || !i);
+      });
+      this.onclick = ({ target }) => {
+        const button = target.closest("button[aria-controls]");
+        if (button && !button.disabled) set(button, button.getAttribute("aria-expanded") != "true");
+      };
+      wide.onchange = sync;
+      sync();
+    }
+  });
+</script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.footer.name",
+  "limit": 1,
+  "enabled_on": {
+    "groups": [
+      "footer"
+    ]
+  },
+  "settings": [
+    {
+      "type": "header",
+      "content": "t:sections.footer.settings.brand_header.content"
+    },
+    {
+      "type": "textarea",
+      "id": "brand_line",
+      "label": "t:sections.footer.settings.brand_line.label",
+      "default": "t:sections.footer.defaults.brand_line",
+      "info": "t:sections.footer.settings.brand_line.info"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.footer.settings.menus_header.content"
+    },
+    {
+      "type": "link_list",
+      "id": "menu_1",
+      "label": "t:sections.footer.settings.menu_1.label",
+      "info": "t:sections.footer.settings.menu_1.info"
+    },
+    {
+      "type": "link_list",
+      "id": "menu_2",
+      "label": "t:sections.footer.settings.menu_2.label",
+      "info": "t:sections.footer.settings.menu_2.info"
+    },
+    {
+      "type": "link_list",
+      "id": "menu_3",
+      "label": "t:sections.footer.settings.menu_3.label",
+      "info": "t:sections.footer.settings.menu_3.info"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.footer.settings.newsletter_header.content"
+    },
+    {
+      "type": "text",
+      "id": "newsletter_heading",
+      "label": "t:sections.footer.settings.newsletter_heading.label",
+      "default": "t:sections.footer.defaults.newsletter_heading"
+    },
+    {
+      "type": "textarea",
+      "id": "newsletter_text",
+      "label": "t:sections.footer.settings.newsletter_text.label",
+      "default": "t:sections.footer.defaults.newsletter_text"
+    },
+    {
+      "type": "richtext",
+      "id": "newsletter_note",
+      "label": "t:sections.footer.settings.newsletter_note.label",
+      "info": "t:sections.footer.settings.newsletter_note.info"
+    },
+    {
+      "type": "checkbox",
+      "id": "newsletter_hide_on_home",
+      "default": false,
+      "label": "t:sections.footer.settings.newsletter_hide_on_home.label",
+      "info": "t:sections.footer.settings.newsletter_hide_on_home.info"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.footer.settings.social_header.content"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_instagram",
+      "label": "t:sections.footer.settings.show_instagram.label",
+      "info": "t:sections.footer.settings.show_instagram.info",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_whatsapp",
+      "label": "t:sections.footer.settings.show_whatsapp.label",
+      "info": "t:sections.footer.settings.show_whatsapp.info",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:sections.footer.settings.payment_header.content"
+    },
+    {
+      "type": "text",
+      "id": "cod_message",
+      "label": "t:sections.footer.settings.cod_message.label",
+      "default": "t:sections.footer.defaults.cod_message",
+      "info": "t:sections.footer.settings.cod_message.info"
+    },
+    {
+      "type": "text",
+      "id": "payment_label",
+      "label": "t:sections.footer.settings.payment_label.label",
+      "default": "t:sections.footer.defaults.payment_label",
+      "info": "t:sections.footer.settings.payment_label.info"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.footer.settings.bottom_header.content"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_wordmark",
+      "label": "t:sections.footer.settings.show_wordmark.label",
+      "default": true,
+      "info": "t:sections.footer.settings.show_wordmark.info"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.footer.name"
+    }
+  ]
+}
+{% endschema %}

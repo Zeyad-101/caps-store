@@ -1,0 +1,22 @@
+{% doc %}
+  Outputs the number of items the shopper sees in the cart: cart.item_count minus the quantity of the gift wrap
+  line (the gift wrap product from the Cart theme settings), which is hidden from the line list.
+  Used by the header badge, the cart drawer title and the live-region text. The JS twin is visibleItemCount()
+  in assets/cart-core.js.
+
+  @example
+  {%- capture visible_count %}{% render 'cart-count' %}{% endcapture -%}
+{% enddoc %}
+
+{%- liquid
+  assign visible_count = cart.item_count
+  assign gift_variant_id = settings.cart_gift_wrap_product.variants.first.id
+  if gift_variant_id != blank
+    for item in cart.items
+      if item.variant_id == gift_variant_id
+        assign visible_count = visible_count | minus: item.quantity
+      endif
+    endfor
+  endif
+  echo visible_count
+-%}

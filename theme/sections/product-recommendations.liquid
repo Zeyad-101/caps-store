@@ -1,0 +1,88 @@
+{%- comment -%}
+  "You may also like" (Penpot PDP / 02, owner brief 2026-12-01): products of the SAME type as the one on the page,
+  excluding it. Same type = the product's collection that holds only this product type (Fitted / Denim / Snapback / Dad
+  Caps, Wallets, Glasses, Socks: the collections behind the type tabs). If that gives fewer than the limit (4 by
+  default), component-recommendations.js tops the row up from Shopify's related recommendations, skipping products
+  already shown. With nothing at all, the section stays hidden.
+  The recommendations request (section_id=…) renders the same markup with Shopify's products, so the script can lift
+  the cards out of it.
+{%- endcomment -%}
+{%- liquid
+  assign limit = section.settings.limit | plus: 0
+  assign shown = 0
+  assign same_type = nil
+  if recommendations.performed? == false and product != blank and product.type != blank
+    for c in product.collections
+      if c.all_types.size == 1 and c.all_types.first == product.type
+        assign same_type = c
+        break
+      endif
+    endfor
+  endif
+-%}
+{{ 'section-product-rows.css' | asset_url | stylesheet_tag }}
+{%- capture cards -%}
+  {%- if recommendations.performed? -%}
+    {%- for rec in recommendations.products limit: 8 -%}
+      <li data-handle="{{ rec.handle }}">{% render 'product-card', product: rec, sizes: '(min-width: 1024px) 25vw, 44vw', heading_tag: 'h3' %}</li>
+    {%- endfor -%}
+  {%- elsif same_type != blank -%}
+    {%- for p in same_type.products limit: 50 -%}
+      {%- if p.id == product.id -%}{%- continue -%}{%- endif -%}
+      <li data-handle="{{ p.handle }}">{% render 'product-card', product: p, sizes: '(min-width: 1024px) 25vw, 44vw', heading_tag: 'h3' %}</li>
+      {%- assign shown = shown | plus: 1 -%}
+      {%- if shown >= limit -%}{%- break -%}{%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endcapture -%}
+{%- if product != blank or recommendations.performed? -%}
+  <product-recommendations
+    class="product-rows container"
+    data-limit="{{ limit }}"
+    {%- if recommendations.performed? == false and shown < limit and product != blank %} data-url="{{ routes.product_recommendations_url }}?product_id={{ product.id }}&limit=8&intent=related&section_id={{ section.id }}"{% endif %}
+    {% if shown == 0 and recommendations.performed? == false %}hidden{% endif %}
+  >
+    {%- if section.settings.heading != blank -%}
+      <h2 class="product-rows__heading text-h2">{{ section.settings.heading | escape }}</h2>
+    {%- endif -%}
+    <ul class="product-rows__list" role="list" data-product-cards data-list>{{ cards }}</ul>
+  </product-recommendations>
+  <script src="{{ 'component-recommendations.js' | asset_url }}" type="module" defer></script>
+  <script src="{{ 'component-product-form.js' | asset_url }}" type="module" defer></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.product_recommendations.name",
+  "tag": "section",
+  "enabled_on": {
+    "templates": [
+      "product"
+    ]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:sections.product_recommendations.settings.heading.label",
+      "default": "t:sections.product_recommendations.defaults.heading"
+    },
+    {
+      "type": "range",
+      "id": "limit",
+      "label": "t:sections.product_recommendations.settings.limit.label",
+      "min": 4,
+      "max": 8,
+      "step": 1,
+      "unit": "t:sections.product_recommendations.settings.limit.unit",
+      "default": 4,
+      "info": "t:sections.product_recommendations.settings.limit.info"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.product_recommendations.name"
+    }
+  ]
+}
+{% endschema %}

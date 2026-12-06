@@ -1,0 +1,179 @@
+{
+  "type": "header",
+  "name": "t:sections.groups.header",
+  "sections": {
+    "announcement-bar": {
+      "type": "announcement-bar",
+      "blocks": {
+        "message-1": {
+          "type": "message",
+          "settings": {
+            "text": "Free shipping over [threshold]"
+          }
+        },
+        "message-2": {
+          "type": "message",
+          "settings": {
+            "text": "Fast delivery nationwide"
+          }
+        },
+        "message-3": {
+          "type": "message",
+          "settings": {
+            "text": "New drop is live"
+          }
+        },
+        "message-4": {
+          "type": "message",
+          "settings": {
+            "text": "Easy exchange on every order"
+          }
+        }
+      },
+      "block_order": [
+        "message-1",
+        "message-2",
+        "message-3",
+        "message-4"
+      ],
+      "settings": {
+        "variant": "marquee",
+        "color_background": "#000000",
+        "color_text": "#00FF00",
+        "show_separator": true,
+        "speed": 40,
+        "countdown_title": "TIME IS TICKING",
+        "countdown_label": "Sale ends in:",
+        "countdown_end": "",
+        "countdown_cta": "Shop the sale",
+        "hide_after_end": false
+      }
+    },
+    "header": {
+      "type": "header",
+      "settings": {
+        "menu": "main-menu",
+        "transparent_on_home": true,
+        "highlight_link_title": "New drops",
+        "highlights_menu": "mega-highlights",
+        "utility_menu": "mobile-utility",
+        "tile_1_label": "Caps",
+        "tile_1_link": "shopify://collections/caps",
+        "tile_2_label": "Accessories",
+        "tile_2_link": "shopify://collections/accessories",
+        "mobile_featured_eyebrow": "New drop",
+        "mobile_featured_title": "Latest caps",
+        "mobile_featured_link": "shopify://collections/caps"
+      },
+      "blocks": {
+        "mega-featured-caps": {
+          "type": "mega_featured",
+          "settings": {
+            "menu_link": "shopify://collections/caps",
+            "badge": "New drop",
+            "heading": "Latest caps",
+            "button_label": "Shop now",
+            "button_link": "shopify://collections/caps",
+            "menu_item_title": "Caps"
+          }
+        },
+        "meta-new-drops": {
+          "type": "mega_item_meta",
+          "settings": {
+            "link_title": "New drops",
+            "meta_text": "New",
+            "pill_style": "solid"
+          }
+        },
+        "meta-sale": {
+          "type": "mega_item_meta",
+          "settings": {
+            "link_title": "Sale",
+            "meta_text": "Sale",
+            "pill_style": "outline"
+          }
+        },
+        "meta-caps": {
+          "type": "mega_item_meta",
+          "settings": {
+            "link_title": "Caps",
+            "meta_text": "Fitted, denim, snapback & dad"
+          }
+        },
+        "meta-fitted": {
+          "type": "mega_item_meta",
+          "settings": {
+            "menu_link": "shopify://collections/fitted-caps",
+            "meta_text": "Sized 6 – 8",
+            "link_title": "Fitted"
+          }
+        },
+        "meta-denim": {
+          "type": "mega_item_meta",
+          "settings": {
+            "menu_link": "shopify://collections/denim-caps",
+            "meta_text": "Washed denim",
+            "link_title": "Denim"
+          }
+        },
+        "meta-snapback": {
+          "type": "mega_item_meta",
+          "settings": {
+            "menu_link": "shopify://collections/snapback-caps",
+            "meta_text": "Flat brim, snap closure",
+            "link_title": "Snapback"
+          }
+        },
+        "meta-dad": {
+          "type": "mega_item_meta",
+          "settings": {
+            "menu_link": "shopify://collections/dad-caps",
+            "meta_text": "Curved brim, strap back",
+            "link_title": "Dad Cap"
+          }
+        },
+        "meta-wallets": {
+          "type": "mega_item_meta",
+          "settings": {
+            "menu_link": "shopify://collections/wallets",
+            "meta_text": "Leather & nylon",
+            "link_title": "Wallets"
+          }
+        },
+        "meta-glasses": {
+          "type": "mega_item_meta",
+          "settings": {
+            "menu_link": "shopify://collections/glasses",
+            "meta_text": "UV400 lenses",
+            "link_title": "Glasses"
+          }
+        },
+        "meta-socks": {
+          "type": "mega_item_meta",
+          "settings": {
+            "menu_link": "shopify://collections/socks",
+            "meta_text": "Crew & ankle",
+            "link_title": "Socks"
+          }
+        }
+      },
+      "block_order": [
+        "mega-featured-caps",
+        "meta-new-drops",
+        "meta-sale",
+        "meta-caps",
+        "meta-fitted",
+        "meta-denim",
+        "meta-snapback",
+        "meta-dad",
+        "meta-wallets",
+        "meta-glasses",
+        "meta-socks"
+      ]
+    }
+  },
+  "order": [
+    "announcement-bar",
+    "header"
+  ]
+}

@@ -1,0 +1,42 @@
+{% doc %}
+  Product page price (Penpot PDP / 01): the price, the struck compare-at price and a Volt "Save" chip with ink text.
+  component-product.js rebuilds it from the variants JSON on variant change, using the same data attributes.
+  Amounts go through the money filter (and money-core.js in JS), never hand-formatted.
+
+  @param {variant} variant - The selected variant.
+  @param {string} [save_format] - 'amount' (default, "Save 300 EGP") or 'percent' ("Save 17%").
+
+  @example
+  {% render 'product-price', variant: product.selected_or_first_available_variant, save_format: 'amount' %}
+{% enddoc %}
+
+{%- liquid
+  assign format = save_format | default: 'amount'
+  assign on_sale = false
+  if variant.compare_at_price > variant.price
+    assign on_sale = true
+    assign save_amount = variant.compare_at_price | minus: variant.price
+    if format == 'percent'
+      assign save_value = save_amount | times: 100.0 | divided_by: variant.compare_at_price | round | append: '%'
+    else
+      assign save_value = save_amount | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code
+    endif
+  endif
+-%}
+<div
+  class="product-price"
+  data-product-price
+  data-save-format="{{ format }}"
+  data-save-label="{{ 'products.product.save' | t: amount: '[amount]' }}"
+  data-sale-label="{{ 'price.sale' | t }}"
+  data-regular-label="{{ 'price.regular' | t }}"
+>
+  <span class="product-price__current">
+    {%- if on_sale -%}<span class="visually-hidden">{{ 'price.sale' | t }} </span>{%- endif -%}
+    {{- variant.price | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code -}}
+  </span>
+  {%- if on_sale -%}
+    <s class="product-price__compare"><span class="visually-hidden">{{ 'price.regular' | t }} </span>{{ variant.compare_at_price | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code }}</s>
+    <span class="product-price__save">{{ 'products.product.save' | t: amount: save_value }}</span>
+  {%- endif -%}
+</div>

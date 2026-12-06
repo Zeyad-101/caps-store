@@ -1,0 +1,142 @@
+{% doc %}
+  Discount code, order note and gift wrap of the cart drawer (spec section 11 items 5 to 7), in Penpot order. The
+  wrapper carries data-keep so <cart-drawer> leaves it in place across renders (typed text, the focused field and
+  the error state survive); only the [data-patch] region (the applied codes) is patched from the new HTML.
+  The elements are defined by assets/component-cart-extras.js on the first drawer open. The note belongs to the
+  checkout form (form="CartDrawerCheckout"), so checking out posts it even before it was saved.
+
+  Discount: applied codes come from cart.discount_applications of type discount_code (the Liquid cart has no
+  discount_codes list; a code that is not applicable never produces an application). Gift wrap and note show per
+  the Cart theme settings; the gift wrap is hidden when no product is set or it is sold out and not in the cart.
+
+  @param {number} [gift_variant_id] - Variant id of the gift wrap product (blank when none is set).
+
+  @example
+  {% render 'cart-extras', gift_variant_id: gift_variant_id %}
+{% enddoc %}
+
+{%- liquid
+  assign applied = cart.discount_applications | where: 'type', 'discount_code'
+
+  assign gift = settings.cart_gift_wrap_product
+  assign gift_in_cart = false
+  if gift_variant_id != blank
+    for item in cart.items
+      if item.variant_id == gift_variant_id
+        assign gift_in_cart = true
+      endif
+    endfor
+  endif
+  assign show_gift = false
+  if gift_variant_id != blank
+    if gift.available or gift_in_cart
+      assign show_gift = true
+    endif
+  endif
+-%}
+
+<div class="cart-extras" data-keep="extras">
+  <cart-discount class="cart-discount" data-error-rejected="{{ 'cart.drawer.discount_error' | t }}">
+    <form class="cart-discount__form" action="{{ routes.cart_url }}" method="post">
+      <div class="cart-discount__row">
+        <label class="cart-discount__field">
+          {%- render 'icon', name: 'tag' -%}
+          <span class="visually-hidden">{{ 'cart.drawer.discount_label' | t }}</span>
+          <input
+            class="cart-discount__input"
+            type="text"
+            name="discount"
+            required
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="{{ 'cart.drawer.discount_placeholder' | t }}"
+            aria-describedby="CartDiscountError"
+            data-discount-input
+            data-focus-key="discount-input"
+          >
+        </label>
+        <button type="submit" class="cart-discount__apply" data-focus-key="discount-apply">{{ 'cart.drawer.apply' | t }}</button>
+      </div>
+      <p class="cart-discount__error" id="CartDiscountError" role="alert" hidden data-extra-error>
+        {%- render 'icon', name: 'alert-circle' -%}
+        <span data-extra-error-text></span>
+      </p>
+    </form>
+
+    <ul class="cart-discount__applied" role="list" data-patch="discount-applied">
+      {%- for application in applied -%}
+        {%- liquid
+          assign tag_text = application.title | escape
+          if application.value_type == 'percentage'
+            assign percent_value = application.value | round
+            assign tag_text = tag_text | append: ' · −' | append: percent_value | append: '%'
+          elsif application.value_type == 'fixed_amount'
+            assign fixed_value = application.value | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code
+            assign tag_text = tag_text | append: ' · −' | append: fixed_value
+          endif
+        -%}
+        <li class="cart-discount__item">
+          <span class="cart-discount__tag">
+            {%- render 'icon', name: 'tag' -%}
+            <span class="cart-discount__tag-text">{{ tag_text }}</span>
+            <button
+              type="button"
+              class="cart-discount__remove"
+              data-discount-remove="{{ application.title | escape }}"
+              data-focus-key="discount-remove-{{ application.title | handleize }}"
+              aria-label="{{ 'cart.drawer.remove_discount' | t: code: application.title }}"
+            >
+              {%- render 'icon', name: 'x' -%}
+            </button>
+          </span>
+          {%- if application.total_allocated_amount > 0 -%}
+            <span class="cart-discount__amount">&minus;{{ application.total_allocated_amount | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code }}</span>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+    </ul>
+  </cart-discount>
+
+  {%- if settings.cart_show_note -%}
+    <cart-note class="cart-note">
+      <label class="visually-hidden" for="CartDrawerNote">{{ 'cart.drawer.note_label' | t }}</label>
+      <textarea
+        class="cart-note__input"
+        id="CartDrawerNote"
+        name="note"
+        form="CartDrawerCheckout"
+        autocomplete="off"
+        rows="3"
+        placeholder="{{ 'cart.drawer.note_placeholder' | t }}"
+        aria-describedby="CartDrawerNoteError"
+        data-focus-key="note"
+      >{{ cart.note | escape }}</textarea>
+      <p class="cart-extras__error" id="CartDrawerNoteError" role="alert" hidden data-extra-error>
+        {%- render 'icon', name: 'alert-circle' -%}
+        <span data-extra-error-text></span>
+      </p>
+    </cart-note>
+  {%- endif -%}
+
+  {%- if show_gift -%}
+    <cart-gift-wrap class="cart-gift" data-variant-id="{{ gift_variant_id }}">
+      <label class="cart-gift__label">
+        <input
+          class="cart-gift__box"
+          type="checkbox"
+          autocomplete="off"
+          {% if gift_in_cart %}checked{% endif %}
+          data-focus-key="gift-wrap"
+        >
+        <span class="cart-gift__text">
+          {{- 'cart.drawer.gift_wrap' | t }} <span class="cart-gift__price">(+{{ gift.price | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code }})</span>
+        </span>
+      </label>
+      <p class="cart-extras__error" role="alert" hidden data-extra-error>
+        {%- render 'icon', name: 'alert-circle' -%}
+        <span data-extra-error-text></span>
+      </p>
+    </cart-gift-wrap>
+  {%- endif -%}
+</div>

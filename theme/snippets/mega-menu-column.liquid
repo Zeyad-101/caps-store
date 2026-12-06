@@ -1,0 +1,85 @@
+{% doc %}
+  One column of the desktop mega menu panel: eyebrow, rows (thumbnail + title + meta line) and a
+  "Shop all" footer link. Rendered by snippets/mega-menu.liquid.
+
+  Thumbnail: the linked resource's featured image, else its image (collections, products, ...), else a neutral placeholder square.
+  Meta line: the `meta_text` of a `mega_item_meta` block attached to the row (snippets/menu-link-match.liquid), else the
+  collection's product count (hidden at 0), else nothing.
+
+  @param {string} title - Column eyebrow and the title used in the "Shop all" link.
+  @param {string} url - Where the "Shop all" link goes.
+  @param {object} links - The menu links to list as rows.
+  @param {boolean} [leaf_only] - When true, links that have children of their own are skipped (they get their own column).
+  @param {object} [blocks] - The header section's blocks (looked up for `mega_item_meta`).
+  @param {string} heading_id - Unique id for the eyebrow, referenced by the list's aria-labelledby.
+
+  @example
+  {% render 'mega-menu-column', title: link.title, url: link.url, links: link.links, leaf_only: true, blocks: blocks, heading_id: 'MegaColumn-1-1' %}
+{% enddoc %}
+
+<div class="mega__column">
+  <p class="mega__eyebrow" id="{{ heading_id }}">{{ title | escape }}</p>
+
+  <ul class="mega__rows" role="list" aria-labelledby="{{ heading_id }}">
+    {%- for child in links -%}
+      {%- if leaf_only and child.links.size > 0 -%}
+        {%- continue -%}
+      {%- endif -%}
+
+      {%- liquid
+        assign meta_block = nil
+        for block in blocks
+          if block.type == 'mega_item_meta'
+            capture is_match
+              render 'menu-link-match', link: child, url: block.settings.menu_link, title: block.settings.link_title
+            endcapture
+            if is_match contains 'true'
+              assign meta_block = block
+              break
+            endif
+          endif
+        endfor
+
+        assign thumb = child.object.featured_image | default: child.object.image
+        assign meta_line = ''
+        if child.type == 'collection_link'
+          if child.object.products_count > 0
+            assign meta_line = 'header.mega.styles' | t: count: child.object.products_count
+          endif
+        endif
+        if meta_block != nil and meta_block.settings.meta_text != blank
+          assign meta_line = meta_block.settings.meta_text | escape
+        endif
+      -%}
+
+      <li class="mega__row-item">
+        <a class="mega__row" href="{{ child.url }}" {{ meta_block.shopify_attributes }}>
+          <span class="mega__thumb{% if thumb == blank %} mega__thumb--empty{% endif %}">
+            {%- if thumb != blank -%}
+              {%- render 'responsive-image',
+                image: thumb,
+                sizes: '56px',
+                widths: '56,112,168',
+                loading: 'lazy',
+                alt: '',
+                class: 'mega__thumb-image'
+              -%}
+            {%- endif -%}
+          </span>
+          <span class="mega__row-text">
+            <span class="mega__row-title">{{ child.title | escape }}</span>
+            {%- if meta_line != blank -%}
+              <span class="mega__row-meta">{{ meta_line }}</span>
+            {%- endif -%}
+          </span>
+          {%- render 'icon', name: 'arrow-right' -%}
+        </a>
+      </li>
+    {%- endfor -%}
+  </ul>
+
+  <a class="mega__shop-all" href="{{ url }}">
+    <span>{{ 'header.mega.shop_all' | t: title: title }}</span>
+    {%- render 'icon', name: 'arrow-right' -%}
+  </a>
+</div>

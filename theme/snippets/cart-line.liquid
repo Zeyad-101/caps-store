@@ -1,0 +1,149 @@
+{% doc %}
+  One cart line for the cart drawer: image, title, variant select, quantity stepper, price and remove button, inside
+  a <cart-line> element (defined in assets/component-cart.js, which wires the controls).
+
+  Hooks: [data-line-key] is the line item key (cart/change.js `id`), [data-variant-id], [data-quantity],
+  [data-qty-input] / [data-qty-minus] / [data-qty-plus], [data-line-remove], [data-variant-select] (every variant of
+  the product; sold-out options are disabled), [data-line-error] with [data-line-error-text] (inline error slot)
+  and the .is-updating state class. Controls carry data-focus-key so the drawer keeps focus across re-renders.
+
+  @param {object} item - The cart line item (cart.items entry).
+
+  @example
+  {% render 'cart-line', item: item %}
+{% enddoc %}
+
+{%- liquid
+  assign line_title = item.product.title | escape
+  assign line_key = item.key
+
+  assign compare_line = item.variant.compare_at_price | times: item.quantity
+  if compare_line < item.original_line_price
+    assign compare_line = item.original_line_price
+  endif
+  assign on_sale = false
+  if compare_line > item.final_line_price
+    assign on_sale = true
+  endif
+-%}
+
+<cart-line
+  class="cart-line"
+  data-line-key="{{ line_key }}"
+  data-variant-id="{{ item.variant_id }}"
+  data-quantity="{{ item.quantity }}"
+>
+  <a class="cart-line__media" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
+    {%- render 'responsive-image',
+      image: item.image,
+      sizes: '(min-width: 768px) 88px, 76px',
+      widths: '76,88,152,176,264',
+      alt: '',
+      class: 'cart-line__image'
+    -%}
+  </a>
+
+  <div class="cart-line__info">
+    <div class="cart-line__top">
+      <h3 class="cart-line__title">
+        <a class="cart-line__link" href="{{ item.url }}">{{ line_title }}</a>
+      </h3>
+      <button
+        type="button"
+        class="cart-line__remove"
+        data-line-remove
+        data-focus-key="remove-{{ line_key }}"
+        aria-label="{{ 'cart.remove_item' | t: title: item.product.title }}"
+      >
+        {%- render 'icon', name: 'trash' -%}
+      </button>
+    </div>
+
+    {%- unless item.product.has_only_default_variant -%}
+      <label class="cart-line__variant">
+        <span class="visually-hidden">{{ 'cart.drawer.variant_label' | t: title: item.product.title }}</span>
+        <select
+          class="cart-line__select"
+          data-variant-select
+          data-focus-key="variant-{{ line_key }}"
+        >
+          {%- for variant in item.product.variants -%}
+            {%- liquid
+              assign is_current = false
+              if variant.id == item.variant_id
+                assign is_current = true
+              endif
+            -%}
+            <option
+              value="{{ variant.id }}"
+              {% if is_current %}selected{% endif %}
+              {% unless variant.available or is_current %}disabled{% endunless %}
+            >
+              {%- if variant.available or is_current -%}
+                {{- variant.title | escape -}}
+              {%- else -%}
+                {{- 'cart.drawer.sold_out_option' | t: option: variant.title -}}
+              {%- endif -%}
+            </option>
+          {%- endfor -%}
+        </select>
+        <span class="cart-line__chevron" aria-hidden="true">{% render 'icon', name: 'chevron-down' %}</span>
+      </label>
+    {%- endunless -%}
+
+    <div class="cart-line__bottom">
+      <div class="cart-line__stepper">
+        <button
+          type="button"
+          class="cart-line__step"
+          data-qty-minus
+          data-focus-key="minus-{{ line_key }}"
+          aria-label="{{ 'cart.drawer.decrease' | t: title: item.product.title }}"
+        >
+          {%- render 'icon', name: 'minus' -%}
+        </button>
+        <input
+          class="cart-line__qty"
+          type="number"
+          inputmode="numeric"
+          min="0"
+          value="{{ item.quantity }}"
+          data-qty-input
+          data-focus-key="qty-{{ line_key }}"
+          aria-label="{{ 'cart.quantity_for' | t: title: item.product.title }}"
+        >
+        <button
+          type="button"
+          class="cart-line__step"
+          data-qty-plus
+          data-focus-key="plus-{{ line_key }}"
+          aria-label="{{ 'cart.drawer.increase' | t: title: item.product.title }}"
+        >
+          {%- render 'icon', name: 'plus' -%}
+        </button>
+      </div>
+
+      <p class="cart-line__prices">
+        <span class="cart-line__price">
+          {%- if on_sale -%}
+            <span class="visually-hidden">{{ 'price.sale' | t }} </span>
+          {%- endif -%}
+          {{- item.final_line_price | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code -}}
+        </span>
+        {%- if on_sale -%}
+          <s class="cart-line__compare">
+            <span class="visually-hidden">{{ 'price.regular' | t }} </span>
+            {{- compare_line | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code -}}
+          </s>
+        {%- endif -%}
+      </p>
+    </div>
+
+    <p class="cart-line__error" role="alert" data-line-error hidden>
+      {%- render 'icon', name: 'alert-circle' -%}
+      <span data-line-error-text></span>
+    </p>
+  </div>
+
+  <span class="cart-line__spinner" aria-hidden="true"></span>
+</cart-line>

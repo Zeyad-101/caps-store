@@ -1,0 +1,18 @@
+{% doc %}
+  Store-wide review summary from the reviews app's shop metafields. The only file that knows the app's metafield
+  names: Judge.me writes judgeme.all_reviews_rating (average) and judgeme.all_reviews_count (published reviews), the
+  names its own Liquid widget code uses. For another reviews app, swap the two lookups here.
+  Outputs "rating|count" (the rating rounded to one decimal), or nothing when the app has no data, so callers never
+  show invented numbers.
+
+  @example
+  {% capture summary %}{% render 'review-summary-data' %}{% endcapture %}
+{% enddoc %}
+
+{%- liquid
+  assign summary_rating = shop.metafields.judgeme.all_reviews_rating.value | times: 1.0
+  assign summary_count = shop.metafields.judgeme.all_reviews_count.value | times: 1
+  if summary_rating > 0 and summary_count > 0
+    echo summary_rating | round: 1 | append: '|' | append: summary_count
+  endif
+-%}

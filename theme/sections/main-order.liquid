@@ -1,0 +1,98 @@
+{{ 'section-account.css' | asset_url | stylesheet_tag }}
+
+{%- comment -%}
+  Order details (classic customer accounts): status, items, discounts, shipping, tax, totals and both addresses.
+  Prices use the order's own currency.
+{%- endcomment -%}
+{%- liquid
+  assign cur = ' ' | append: order.currency
+-%}
+<div class="account container account--wide">
+  <h1>{{ 'customer.order.title' | t: name: order.name }}</h1>
+
+  <p>{{ order.created_at | time_tag: format: 'date' }}</p>
+
+  <p><a href="{{ routes.account_url }}">{{ 'customer.order.back' | t }}</a></p>
+
+  {%- if order.cancelled -%}
+    <p class="form-message form-message--error" role="status">{{ 'customer.order.cancelled' | t: date: order.cancelled_at | date: format: 'date' }}</p>
+  {%- endif -%}
+
+  <dl class="order-status">
+    <div>
+      <dt>{{ 'customer.order.payment_status' | t }}</dt>
+      <dd>{{ order.financial_status_label }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'customer.order.fulfillment_status' | t }}</dt>
+      <dd>{{ order.fulfillment_status_label }}</dd>
+    </div>
+  </dl>
+
+  <ul role="list" class="order-lines">
+    {%- for line_item in order.line_items -%}
+      <li>
+        <span>{{ line_item.title | escape }}</span>
+        <span>{{ 'customer.order.quantity' | t: count: line_item.quantity }}</span>
+        <span>{{ line_item.final_line_price | money_without_currency | remove: '.00' | append: cur }}</span>
+        {%- if line_item.fulfillment -%}
+          <span>{{ 'customer.order.fulfilled_on' | t: date: line_item.fulfillment.created_at | date: format: 'date' }}</span>
+          {%- if line_item.fulfillment.tracking_url -%}
+            <a href="{{ line_item.fulfillment.tracking_url }}" target="_blank" rel="noopener">{{ 'customer.order.track' | t }}<span class="visually-hidden"> {{ 'accessibility.opens_new_tab' | t }}</span></a>
+          {%- endif -%}
+        {%- endif -%}
+      </li>
+    {%- endfor -%}
+  </ul>
+
+  <dl class="order-totals">
+    <div>
+      <dt>{{ 'customer.order.subtotal' | t }}</dt>
+      <dd>{{ order.line_items_subtotal_price | money_without_currency | remove: '.00' | append: cur }}</dd>
+    </div>
+    {%- for discount in order.cart_level_discount_applications -%}
+      <div>
+        <dt>{{ 'customer.order.discount' | t }} ({{ discount.title | escape }})</dt>
+        <dd>−{{ discount.total_allocated_amount | money_without_currency | remove: '.00' | append: cur }}</dd>
+      </div>
+    {%- endfor -%}
+    {%- for shipping_method in order.shipping_methods -%}
+      <div>
+        <dt>{{ 'customer.order.shipping' | t }} ({{ shipping_method.title | escape }})</dt>
+        <dd>{{ shipping_method.price | money_without_currency | remove: '.00' | append: cur }}</dd>
+      </div>
+    {%- endfor -%}
+    {%- for tax_line in order.tax_lines -%}
+      <div>
+        <dt>{{ 'customer.order.tax' | t }} ({{ tax_line.title | escape }} {{ tax_line.rate_percentage }}%)</dt>
+        <dd>{{ tax_line.price | money_without_currency | remove: '.00' | append: cur }}</dd>
+      </div>
+    {%- endfor -%}
+    <div>
+      <dt><strong>{{ 'customer.order.total' | t }}</strong></dt>
+      <dd><strong>{{ order.total_price | money_without_currency | remove: '.00' | append: cur }}</strong></dd>
+    </div>
+  </dl>
+
+  <div class="order-addresses">
+    {%- if order.shipping_address -%}
+      <div>
+        <h2>{{ 'customer.order.shipping_address' | t }}</h2>
+        {{ order.shipping_address | format_address }}
+      </div>
+    {%- endif -%}
+    {%- if order.billing_address -%}
+      <div>
+        <h2>{{ 'customer.order.billing_address' | t }}</h2>
+        {{ order.billing_address | format_address }}
+      </div>
+    {%- endif -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.main_order.name",
+  "settings": []
+}
+{% endschema %}

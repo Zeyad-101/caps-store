@@ -1,0 +1,173 @@
+/*
+ * Floating WhatsApp button (Penpot HP/10). 56px Volt circle on desktop, 52px on mobile (Penpot wins over the
+ * 52px in the spec). The anchor stays circle-sized (hit area); .whatsapp-fab__surface is the full pill, anchored
+ * to the inline end and clipped to the circle. Hover/focus reveal it leftwards with clip-path (spec D9), the
+ * label fades in 100ms later. The drop shadow sits on the anchor as a filter because clip-path would cut a
+ * box-shadow off the surface.
+ */
+
+.whatsapp-fab {
+  --fab-size: 52px;
+  --fab-gap: 16px;
+  --fab-ring-slop: 6px;
+
+  position: fixed;
+  inset-inline-end: var(--fab-gap);
+  inset-block-end: calc(var(--fab-gap) + var(--sticky-atc-offset, 0px) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-whatsapp);
+  width: var(--fab-size);
+  height: var(--fab-size);
+  border-radius: 50%;
+  color: var(--color-ink);
+  text-decoration: none;
+  filter: drop-shadow(0 12px 32px rgb(0 0 0 / 0.3)) drop-shadow(0 2px 6px rgb(0 0 0 / 0.1));
+
+  @media (min-width: 750px) {
+    --fab-size: 56px;
+    --fab-gap: 24px;
+  }
+}
+
+.whatsapp-fab--no-mobile {
+  @media (max-width: 749px) {
+    display: none;
+  }
+}
+
+.whatsapp-fab--no-desktop {
+  @media (min-width: 750px) {
+    display: none;
+  }
+}
+
+/* Entrance: with scripting on, hidden (and risen 8px) until the inline module adds .is-visible. */
+@media (scripting: enabled) {
+  .whatsapp-fab:not(.is-visible) {
+    opacity: 0;
+    transform: translateY(8px);
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* Menus and drawers lock the page with html[data-overlay]; the button steps aside. */
+html[data-overlay] .whatsapp-fab {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.whatsapp-fab:active {
+  transform: scale(0.94);
+}
+
+.whatsapp-fab__surface {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  height: var(--fab-size);
+  padding-inline: 22px calc((var(--fab-size) - 24px) / 2);
+  border-radius: var(--radius-pill);
+  background: var(--color-volt);
+  font-size: 24px;
+  clip-path: inset(0 0 0 calc(100% - var(--fab-size)) round calc(var(--fab-size) / 2));
+}
+
+.whatsapp-fab__label {
+  font-family: var(--font-body);
+  font-size: var(--text-button-size);
+  font-weight: 600;
+  line-height: var(--text-button-line);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+/* Focus: the global ring is drawn on the surface (the anchor would ring only the circle), and the clip
+   gets a few px of slop so the ring is not cut off. The ring composes --focus-ring. */
+.whatsapp-fab:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: none;
+}
+
+.whatsapp-fab:focus-visible .whatsapp-fab__surface {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+  clip-path: inset(
+    calc(var(--fab-ring-slop) * -1) calc(var(--fab-ring-slop) * -1) calc(var(--fab-ring-slop) * -1)
+      calc(100% - var(--fab-size) - var(--fab-ring-slop)) round calc(var(--fab-size) / 2 + var(--fab-ring-slop))
+  );
+}
+
+/* Pill reveal only for fine hover pointers; touch and coarse pointers always show the circle. */
+@media (hover: hover) and (pointer: fine) {
+  .whatsapp-fab:hover .whatsapp-fab__surface {
+    clip-path: inset(0 round calc(var(--fab-size) / 2));
+  }
+
+  .whatsapp-fab:focus-visible .whatsapp-fab__surface {
+    clip-path: inset(
+      calc(var(--fab-ring-slop) * -1) round calc(var(--fab-size) / 2 + var(--fab-ring-slop))
+    );
+  }
+
+  .whatsapp-fab:hover .whatsapp-fab__label,
+  .whatsapp-fab:focus-visible .whatsapp-fab__label {
+    opacity: 1;
+  }
+}
+
+/* All motion lives here, so reduced motion gets none in any state (no transition is declared at all). The hidden
+   states set visibility 0s linear .3s so the fade-out finishes before the element leaves the tab order. */
+@media (prefers-reduced-motion: no-preference) {
+  .whatsapp-fab {
+    transition:
+      opacity 0.3s ease,
+      transform 0.3s ease,
+      visibility 0s;
+  }
+
+  @media (scripting: enabled) {
+    .whatsapp-fab:not(.is-visible) {
+      transition:
+        opacity 0.3s ease,
+        transform 0.3s ease,
+        visibility 0s linear 0.3s;
+    }
+  }
+
+  html[data-overlay] .whatsapp-fab {
+    transition:
+      opacity 0.3s ease,
+      transform 0.3s ease,
+      visibility 0s linear 0.3s;
+  }
+
+  .whatsapp-fab__surface {
+    transition: clip-path 0.25s ease;
+  }
+
+  .whatsapp-fab__label {
+    transition: opacity 0.15s ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .whatsapp-fab:hover .whatsapp-fab__label,
+    .whatsapp-fab:focus-visible .whatsapp-fab__label {
+      transition-delay: 0.1s;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .whatsapp-fab:not(.is-visible),
+  .whatsapp-fab:active {
+    transform: none;
+  }
+}

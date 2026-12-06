@@ -1,0 +1,148 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero",
+      "blocks": {
+        "slide-1": {
+          "type": "slide",
+          "settings": {
+            "eyebrow": "New drop — Season one",
+            "heading": "MADE FOR\nEVERY DAY",
+            "text": "A placeholder line that introduces the collection.",
+            "button_label": "Shop now",
+            "button_link": "shopify://collections/caps",
+            "link_label": "Explore caps",
+            "link_url": "shopify://collections/caps",
+            "show_card": true,
+            "card_eyebrow": "Featured",
+            "card_text": "Wool blend · flat brim"
+          }
+        }
+      },
+      "block_order": [
+        "slide-1"
+      ],
+      "settings": {
+        "autoplay": true,
+        "autoplay_seconds": 6,
+        "show_dots": true,
+        "overlay_opacity": 0,
+        "heading_scale": 100,
+        "text_width_size": "medium",
+        "shipping_note": "Fast shipping nationwide",
+        "parallax": true,
+        "show_scroll_cue": true,
+        "show_card_mobile": true
+      }
+    },
+    "feature-strip": {
+      "type": "feature-strip",
+      "blocks": {
+        "feature-1": {
+          "type": "feature",
+          "settings": {
+            "icon": "award",
+            "title": "Premium quality",
+            "text": "Structured crowns, clean embroidery and materials that hold their shape."
+          }
+        },
+        "feature-2": {
+          "type": "feature",
+          "settings": {
+            "icon": "banknote",
+            "title": "Pay on delivery",
+            "text": "Pay in cash when your order arrives. Nothing to pay online."
+          }
+        },
+        "feature-3": {
+          "type": "feature",
+          "settings": {
+            "icon": "truck",
+            "title": "Free shipping over [threshold]",
+            "text": "Add your delivery times here."
+          }
+        },
+        "feature-4": {
+          "type": "feature",
+          "settings": {
+            "icon": "shield-check",
+            "title": "Easy exchange",
+            "text": "Add your exchange terms here."
+          }
+        }
+      },
+      "block_order": [
+        "feature-1",
+        "feature-2",
+        "feature-3",
+        "feature-4"
+      ],
+      "settings": {}
+    },
+    "category-tiles": {
+      "type": "category-tiles",
+      "blocks": {
+        "tile-1": {
+          "type": "tile",
+          "settings": {
+            "collection": "caps",
+            "meta": "Fitted · Denim · Snapback · Dad Cap"
+          }
+        },
+        "tile-2": {
+          "type": "tile",
+          "settings": {
+            "collection": "accessories",
+            "meta": "Wallets · Glasses · Socks"
+          }
+        }
+      },
+      "block_order": [
+        "tile-1",
+        "tile-2"
+      ],
+      "settings": {
+        "eyebrow": "Shop by category",
+        "heading": "FIND YOUR FIT",
+        "link_label": "Shop all",
+        "link_url": "shopify://collections/all"
+      }
+    },
+    "featured-collection": {
+      "type": "featured-collection",
+      "settings": {
+        "collection": "caps",
+        "product_count": "8",
+        "randomize": false,
+        "link_label": "View all"
+      }
+    },
+    "ugc-videos": {
+      "type": "ugc-videos",
+      "settings": {
+        "eyebrow": "Community · @democaps",
+        "heading": "SEEN ON THE STREET",
+        "text": "Tag @democaps to get featured."
+      }
+    },
+    "reviews": {
+      "type": "reviews",
+      "settings": {
+        "eyebrow": "Reviews",
+        "heading": "REAL REVIEWS",
+        "reviews": [],
+        "min_rating": "4",
+        "review_link": "",
+        "show_product": true
+      }
+    }
+  },
+  "order": [
+    "hero",
+    "feature-strip",
+    "category-tiles",
+    "featured-collection",
+    "reviews",
+    "ugc-videos"
+  ]
+}

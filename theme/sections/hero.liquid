@@ -1,0 +1,636 @@
+{%- comment -%}
+  Hero (Penpot HP/03): full-bleed first section under the transparent header (data-header-overlay), one to three
+  slides (blocks). Slide 1's image is the page's LCP and its heading the page's only h1 (later slides use h2).
+  LCP: only when the hero is the first section (section.index not > 1; nil in the editor), slide 1's image is eager +
+  fetchpriority high and its card thumbnail eager + fetchpriority low; everything else is lazy. One image:
+  image_tag's preload (Link header / Early Hints). Desktop + mobile images: a <picture> plus two media-scoped
+  preloads as the section's first markup (Link headers can't carry media), so each device fetches one file. Only a
+  mobile image: it is the single <img> at every width.
+  Slides 2-3 are `hidden` until component-hero.js shows them after load + idle; in the editor they are not hidden, so
+  their media is ready when a slide block is selected. The module (and hero-core.js) loads only with 2+ slides, a
+  video or in the editor (block select); one image slide ships no hero JS. With 2+ slides the dots always show, so
+  every visitor can reach every slide; show_dots only toggles the "01 / 03" counter.
+  Video: the slide's picture is the poster; the module attaches the MP4 (highest <= 1080p) from data-src and plays
+  it, never with reduced motion or on Save-Data / 2G.
+  Under the actions: the delivery chip and, when on, a "Notify me of new drops" pill (a button in the same chip style)
+  that opens the Notify me pop-up from the footer group (data-notify-open, component-notify-popup.js).
+  Focal points: image_tag's own object-position is replaced by --hero-image-position (section-hero.css), so the
+  mobile image keeps its own focal point inside the <picture>. A focal point of exactly 50% 50% reads as "not set"
+  (Liquid returns 50 for unset) and the Penpot defaults apply (70% 50% desktop, 50% 20% mobile image).
+{%- endcomment -%}
+
+{%- liquid
+  assign lcp_allowed = true
+  if section.index > 1
+    assign lcp_allowed = false
+  endif
+  assign slide_count = section.blocks.size
+  assign has_video = false
+  assign desktop_widths = '750,1100,1500,1800,2200,2560,2880'
+  assign mobile_widths = '390,585,780,1080,1170'
+  assign image_style = 'object-position: var(--hero-image-position);'
+  assign show_notify = false
+  if section.settings.show_notify_button and section.settings.notify_button_label != blank
+    assign show_notify = true
+  endif
+  assign preload_links = ''
+  assign overlay = section.settings.overlay_opacity | divided_by: 100.0
+  assign heading_scale = section.settings.heading_scale | divided_by: 100.0
+  case section.settings.text_width_size
+    when 'narrow'
+      assign text_width = 360
+    when 'wide'
+      assign text_width = 600
+    else
+      assign text_width = 460
+  endcase
+  assign slide_template = 'sections.hero.slide_label' | t
+  assign dot_template = 'sections.hero.go_to_slide' | t
+-%}
+
+{%- capture slides_html -%}
+  {%- for block in section.blocks -%}
+    {%- liquid
+      assign slide = block.settings
+      assign media_image = slide.image | default: slide.image_mobile
+      assign mobile_only = false
+      if slide.image == blank and slide.image_mobile != blank
+        assign mobile_only = true
+      endif
+      if media_image == blank and slide.video != blank
+        assign media_image = slide.video.preview_image
+      endif
+
+      assign video_src = ''
+      if slide.video != blank
+        assign video_height = 0
+        for source in slide.video.sources
+          if source.format == 'mp4' and source.height <= 1080 and source.height > video_height
+            assign video_height = source.height
+            assign video_src = source.url
+          endif
+        endfor
+        if video_src != blank
+          assign has_video = true
+        endif
+      endif
+
+      assign is_lcp = false
+      if forloop.first and lcp_allowed
+        assign is_lcp = true
+      endif
+
+      assign has_art = false
+      if slide.image != blank and slide.image_mobile != blank
+        assign has_art = true
+      endif
+
+      assign img_loading = 'lazy'
+      assign img_priority = 'auto'
+      assign img_preload = false
+      assign thumb_loading = 'lazy'
+      assign thumb_priority = 'auto'
+      if is_lcp
+        assign img_loading = 'eager'
+        assign img_priority = 'high'
+        assign thumb_loading = 'eager'
+        assign thumb_priority = 'low'
+        unless has_art
+          assign img_preload = true
+        endunless
+      endif
+
+      assign media_style = ''
+      assign desktop_img = ''
+      if media_image != blank
+        assign img_alt = slide.image_alt | default: media_image.alt
+        assign focal = media_image.presentation.focal_point
+        if focal.x != 50 or focal.y != 50
+          assign media_style = '--hero-focal: ' | append: focal.x | append: '% ' | append: focal.y | append: '%;'
+        elsif mobile_only
+          assign media_style = '--hero-focal: 50% 20%;'
+        endif
+        assign desktop_max = media_image.width | at_most: 2880
+        capture desktop_img
+          echo media_image | image_url: width: desktop_max | image_tag: widths: desktop_widths, sizes: '100vw', class: 'hero__image', alt: img_alt, loading: img_loading, fetchpriority: img_priority, preload: img_preload, style: image_style
+        endcapture
+      endif
+
+      if has_art
+        assign mobile_image = slide.image_mobile
+        assign focal = mobile_image.presentation.focal_point
+        if focal.x != 50 or focal.y != 50
+          assign media_style = media_style | append: ' --hero-focal-mobile: ' | append: focal.x | append: '% ' | append: focal.y | append: '%;'
+        endif
+        assign mobile_max = mobile_image.width | at_most: 1170
+        assign mobile_img = mobile_image | image_url: width: mobile_max | image_tag: widths: mobile_widths
+        if mobile_img contains 'srcset="'
+          assign mobile_srcset = mobile_img | split: 'srcset="' | last | split: '"' | first
+        else
+          assign mobile_srcset = mobile_img | split: 'src="' | last | split: '"' | first
+        endif
+
+        if is_lcp
+          if desktop_img contains 'srcset="'
+            assign desktop_srcset = desktop_img | split: 'srcset="' | last | split: '"' | first
+          else
+            assign desktop_srcset = desktop_img | split: 'src="' | last | split: '"' | first
+          endif
+          capture preload_links
+            echo '<link rel="preload" as="image" imagesrcset="' | append: mobile_srcset | append: '" imagesizes="100vw" media="(max-width: 749px)" fetchpriority="high">'
+            echo '<link rel="preload" as="image" imagesrcset="' | append: desktop_srcset | append: '" imagesizes="100vw" media="(min-width: 750px)" fetchpriority="high">'
+          endcapture
+        endif
+      endif
+
+      assign heading_tag = 'h2'
+      if forloop.first
+        assign heading_tag = 'h1'
+      endif
+
+      assign show_button = false
+      if slide.button_label != blank and slide.button_link != blank
+        assign show_button = true
+      endif
+      assign show_link = false
+      if slide.link_label != blank and slide.link_url != blank
+        assign show_link = true
+      endif
+
+      assign has_content = false
+      if slide.eyebrow != blank or slide.heading != blank or slide.text != blank or show_button or show_link
+        assign has_content = true
+      endif
+
+      assign card_product = slide.product
+      assign show_card = false
+      if slide.show_card and card_product != blank
+        assign show_card = true
+      endif
+    -%}
+    <div
+      class="hero__slide{% if forloop.first %} is-active{% endif %}"
+      data-slide
+      data-index="{{ forloop.index0 }}"
+      {%- if slide_count > 1 %}
+        role="group"
+        aria-roledescription="slide"
+        aria-label="{{ slide_template | replace: '[index]', forloop.index | replace: '[count]', slide_count | escape }}"
+      {%- endif %}
+      {%- unless forloop.first %} inert aria-hidden="true"{% endunless %}
+      {%- unless forloop.first or request.design_mode %} hidden{% endunless %}
+      {{ block.shopify_attributes }}
+    >
+      <div class="hero__media{% if has_art %} hero__media--art{% endif %}"{% if media_style != blank %} style="{{ media_style }}"{% endif %}>
+        {%- if has_art -%}
+          <picture>
+            <source
+              media="(max-width: 749px)"
+              srcset="{{ mobile_srcset }}"
+              sizes="100vw"
+              width="{{ mobile_image.width }}"
+              height="{{ mobile_image.height }}"
+            >
+            {{- desktop_img -}}
+          </picture>
+        {%- elsif media_image != blank -%}
+          {{- desktop_img -}}
+        {%- else -%}
+          {{- 'hero-apparel-1' | placeholder_svg_tag: 'hero__placeholder' -}}
+        {%- endif -%}
+        {%- if video_src != blank -%}
+          <video class="hero__video" muted playsinline loop preload="none" aria-hidden="true" data-src="{{ video_src }}"></video>
+        {%- endif -%}
+      </div>
+
+      {%- if has_content or show_card -%}
+        <div class="hero__inner container">
+          {%- if has_content -%}
+            <div class="hero__content">
+              {%- if slide.eyebrow != blank -%}
+                <p class="hero__eyebrow text-label">
+                  <span class="hero__dot" aria-hidden="true"></span>
+                  {{- slide.eyebrow | escape -}}
+                </p>
+              {%- endif -%}
+              {%- if slide.heading != blank -%}
+                <{{ heading_tag }} class="hero__heading text-display">
+                  {{- slide.heading | escape | newline_to_br -}}
+                </{{ heading_tag }}>
+              {%- endif -%}
+              {%- if slide.text != blank -%}
+                <p class="hero__text">{{ slide.text | escape }}</p>
+              {%- endif -%}
+              {%- if show_button or show_link -%}
+                <div class="hero__actions">
+                  {%- if show_button -%}
+                    <a class="hero-button text-button" href="{{ slide.button_link }}">
+                      <span class="hero-button__label">{{ slide.button_label | escape }}</span>
+                      <span class="hero-button__circle">{% render 'icon', name: 'arrow-right' %}</span>
+                    </a>
+                  {%- endif -%}
+                  {%- if show_link -%}
+                    <a class="hero__link text-button" href="{{ slide.link_url }}">{{ slide.link_label | escape }}</a>
+                  {%- endif -%}
+                </div>
+              {%- endif -%}
+              {%- if section.settings.shipping_note != blank or show_notify -%}
+                <div class="hero__pills">
+                  {%- if section.settings.shipping_note != blank -%}
+                    <p class="hero__promise text-label">
+                      {%- render 'icon', name: 'truck' -%}
+                      <span>{{ section.settings.shipping_note | escape }}</span>
+                    </p>
+                  {%- endif -%}
+                  {%- if show_notify -%}
+                    {%- comment -%} Opens the Notify me pop-up (component-notify-popup.js listens for data-notify-open). {%- endcomment -%}
+                    <button type="button" class="hero__promise hero__notify text-label" data-notify-open aria-haspopup="dialog" aria-expanded="false">
+                      {%- render 'icon', name: 'bell' -%}
+                      <span>{{ section.settings.notify_button_label | escape }}</span>
+                    </button>
+                  {%- endif -%}
+                </div>
+              {%- endif -%}
+            </div>
+          {%- endif -%}
+
+          {%- if show_card -%}
+            <a class="hero-card glass-light" href="{{ card_product.url }}">
+              <span class="hero-card__thumb">
+                {%- if card_product.featured_media != blank -%}
+                  {{- card_product.featured_media | image_url: width: 208 | image_tag: widths: '128,208', sizes: '(min-width: 750px) 104px, 64px', class: 'hero-card__image', alt: '', loading: thumb_loading, fetchpriority: thumb_priority -}}
+                {%- else -%}
+                  {{- 'product-1' | placeholder_svg_tag: 'hero-card__placeholder' -}}
+                {%- endif -%}
+              </span>
+              <span class="hero-card__body">
+                {%- if slide.card_eyebrow != blank -%}
+                  <span class="hero-card__eyebrow">{{ slide.card_eyebrow | escape }}</span>
+                {%- endif -%}
+                <span class="hero-card__name">{{ card_product.title | escape }}</span>
+                {%- if slide.card_text != blank -%}
+                  <span class="hero-card__line">{{ slide.card_text | escape }}</span>
+                {%- endif -%}
+                <span class="hero-card__price">{% render 'price', product_or_variant: card_product %}</span>
+              </span>
+              <span class="hero-card__shop">{{ 'sections.hero.shop' | t }} {% render 'icon', name: 'arrow-right' %}</span>
+            </a>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- liquid
+  assign show_dots = false
+  if slide_count > 1
+    assign show_dots = true
+  endif
+  assign show_pause = has_video
+  if slide_count > 1 and section.settings.autoplay
+    assign show_pause = true
+  endif
+  assign load_module = has_video
+  if slide_count > 1 or request.design_mode
+    assign load_module = true
+  endif
+-%}
+
+{%- if section.blocks.size > 0 or request.design_mode -%}
+  {{- preload_links -}}
+  {{ 'section-hero.css' | asset_url | stylesheet_tag }}
+
+  <hero-slideshow
+    class="hero{% if section.settings.parallax %} hero--parallax{% endif %}{% unless section.settings.show_card_mobile %} hero--card-mobile-off{% endunless %}"
+    data-header-overlay
+    data-autoplay="{{ section.settings.autoplay }}"
+    {%- if slide_count > 1 %}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="{{ 'sections.hero.carousel_label' | t | escape }}"
+    {%- endif %}
+    style="--hero-overlay: {{ overlay }}; --hero-heading-scale: {{ heading_scale }}; --hero-text-width: {{ text_width }}px; --hero-seconds: {{ section.settings.autoplay_seconds }}s;"
+  >
+    {%- if section.blocks.size > 0 -%}
+      {{- slides_html -}}
+    {%- else -%}
+      <div class="hero__slide is-active">
+        <div class="hero__media">
+          {{- 'hero-apparel-1' | placeholder_svg_tag: 'hero__placeholder' -}}
+        </div>
+      </div>
+    {%- endif -%}
+
+    {%- if show_dots or show_pause or section.settings.show_scroll_cue -%}
+      <div class="hero__bar container">
+        {%- if show_dots or show_pause -%}
+          <div class="hero__controls">
+            {%- if show_dots -%}
+              <div class="hero__dots">
+                {%- for block in section.blocks -%}
+                  <button
+                    type="button"
+                    class="hero__dot-button"
+                    aria-label="{{ dot_template | replace: '[index]', forloop.index | replace: '[count]', slide_count | escape }}"
+                    aria-current="{% if forloop.first %}true{% else %}false{% endif %}"
+                  >
+                    <span class="hero__dot-fill"></span>
+                  </button>
+                {%- endfor -%}
+              </div>
+              {%- if section.settings.show_dots -%}
+                <span class="hero__counter text-label" aria-hidden="true">01 / {{ slide_count | prepend: '0' }}</span>
+              {%- endif -%}
+            {%- endif -%}
+            {%- if show_pause -%}
+              <button type="button" class="hero__pause" aria-pressed="false" aria-label="{{ 'sections.hero.pause' | t | escape }}">
+                {%- render 'icon', name: 'pause' -%}
+                {%- render 'icon', name: 'play' -%}
+              </button>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+        {%- if section.settings.show_scroll_cue -%}
+          <span class="hero__scroll text-label" aria-hidden="true">
+            {{- 'sections.hero.scroll' | t }}
+            {% render 'icon', name: 'chevron-down' -%}
+          </span>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+  </hero-slideshow>
+
+  {%- if load_module -%}
+    <script src="{{ 'component-hero.js' | asset_url }}" type="module" defer></script>
+  {%- endif -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.hero.name",
+  "tag": "section",
+  "class": "hero-section",
+  "max_blocks": 3,
+  "enabled_on": {
+    "templates": [
+      "index"
+    ]
+  },
+  "settings": [
+    {
+      "type": "header",
+      "content": "t:sections.hero.settings.header_slideshow.content"
+    },
+    {
+      "type": "checkbox",
+      "id": "autoplay",
+      "default": true,
+      "label": "t:sections.hero.settings.autoplay.label",
+      "info": "t:sections.hero.settings.autoplay.info"
+    },
+    {
+      "type": "range",
+      "id": "autoplay_seconds",
+      "min": 4,
+      "max": 10,
+      "step": 1,
+      "unit": "t:sections.hero.settings.autoplay_seconds.unit",
+      "default": 6,
+      "label": "t:sections.hero.settings.autoplay_seconds.label"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_dots",
+      "default": true,
+      "label": "t:sections.hero.settings.show_dots.label",
+      "info": "t:sections.hero.settings.show_dots.info"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.hero.settings.header_style.content"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "min": 0,
+      "max": 80,
+      "step": 5,
+      "unit": "t:sections.hero.settings.overlay_opacity.unit",
+      "default": 0,
+      "label": "t:sections.hero.settings.overlay_opacity.label",
+      "info": "t:sections.hero.settings.overlay_opacity.info"
+    },
+    {
+      "type": "range",
+      "id": "heading_scale",
+      "min": 80,
+      "max": 120,
+      "step": 5,
+      "unit": "t:sections.hero.settings.heading_scale.unit",
+      "default": 100,
+      "label": "t:sections.hero.settings.heading_scale.label",
+      "info": "t:sections.hero.settings.heading_scale.info"
+    },
+    {
+      "type": "select",
+      "id": "text_width_size",
+      "label": "t:sections.hero.settings.text_width_size.label",
+      "info": "t:sections.hero.settings.text_width_size.info",
+      "options": [
+        {
+          "value": "narrow",
+          "label": "t:sections.hero.settings.text_width_size.options__narrow"
+        },
+        {
+          "value": "medium",
+          "label": "t:sections.hero.settings.text_width_size.options__medium"
+        },
+        {
+          "value": "wide",
+          "label": "t:sections.hero.settings.text_width_size.options__wide"
+        }
+      ],
+      "default": "medium"
+    },
+    {
+      "type": "text",
+      "id": "shipping_note",
+      "default": "t:sections.hero.defaults.shipping_note",
+      "label": "t:sections.hero.settings.shipping_note.label",
+      "info": "t:sections.hero.settings.shipping_note.info"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_notify_button",
+      "default": true,
+      "label": "t:sections.hero.settings.show_notify_button.label",
+      "info": "t:sections.hero.settings.show_notify_button.info"
+    },
+    {
+      "type": "text",
+      "id": "notify_button_label",
+      "default": "t:sections.hero.defaults.notify_button_label",
+      "label": "t:sections.hero.settings.notify_button_label.label"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.hero.settings.header_effects.content"
+    },
+    {
+      "type": "checkbox",
+      "id": "parallax",
+      "default": true,
+      "label": "t:sections.hero.settings.parallax.label",
+      "info": "t:sections.hero.settings.parallax.info"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_scroll_cue",
+      "default": true,
+      "label": "t:sections.hero.settings.show_scroll_cue.label",
+      "info": "t:sections.hero.settings.show_scroll_cue.info"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.hero.settings.header_mobile.content"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_card_mobile",
+      "default": true,
+      "label": "t:sections.hero.settings.show_card_mobile.label",
+      "info": "t:sections.hero.settings.show_card_mobile.info"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "slide",
+      "name": "t:sections.hero.blocks.slide.name",
+      "settings": [
+        {
+          "type": "header",
+          "content": "t:sections.hero.blocks.slide.settings.header_media.content"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "t:sections.hero.blocks.slide.settings.image.label",
+          "info": "t:sections.hero.blocks.slide.settings.image.info"
+        },
+        {
+          "type": "image_picker",
+          "id": "image_mobile",
+          "label": "t:sections.hero.blocks.slide.settings.image_mobile.label",
+          "info": "t:sections.hero.blocks.slide.settings.image_mobile.info"
+        },
+        {
+          "type": "text",
+          "id": "image_alt",
+          "label": "t:sections.hero.blocks.slide.settings.image_alt.label",
+          "info": "t:sections.hero.blocks.slide.settings.image_alt.info"
+        },
+        {
+          "type": "video",
+          "id": "video",
+          "label": "t:sections.hero.blocks.slide.settings.video.label",
+          "info": "t:sections.hero.blocks.slide.settings.video.info"
+        },
+        {
+          "type": "header",
+          "content": "t:sections.hero.blocks.slide.settings.header_content.content"
+        },
+        {
+          "type": "text",
+          "id": "eyebrow",
+          "default": "t:sections.hero.blocks.slide.settings.eyebrow.default",
+          "label": "t:sections.hero.blocks.slide.settings.eyebrow.label"
+        },
+        {
+          "type": "textarea",
+          "id": "heading",
+          "default": "t:sections.hero.blocks.slide.settings.heading.default",
+          "label": "t:sections.hero.blocks.slide.settings.heading.label",
+          "info": "t:sections.hero.blocks.slide.settings.heading.info"
+        },
+        {
+          "type": "textarea",
+          "id": "text",
+          "default": "t:sections.hero.blocks.slide.settings.text.default",
+          "label": "t:sections.hero.blocks.slide.settings.text.label"
+        },
+        {
+          "type": "header",
+          "content": "t:sections.hero.blocks.slide.settings.header_buttons.content"
+        },
+        {
+          "type": "text",
+          "id": "button_label",
+          "default": "t:sections.hero.blocks.slide.settings.button_label.default",
+          "label": "t:sections.hero.blocks.slide.settings.button_label.label"
+        },
+        {
+          "type": "url",
+          "id": "button_link",
+          "default": "/collections/all",
+          "label": "t:sections.hero.blocks.slide.settings.button_link.label",
+          "info": "t:sections.hero.blocks.slide.settings.button_link.info"
+        },
+        {
+          "type": "text",
+          "id": "link_label",
+          "default": "t:sections.hero.blocks.slide.settings.link_label.default",
+          "label": "t:sections.hero.blocks.slide.settings.link_label.label",
+          "info": "t:sections.hero.blocks.slide.settings.link_label.info"
+        },
+        {
+          "type": "url",
+          "id": "link_url",
+          "default": "/collections",
+          "label": "t:sections.hero.blocks.slide.settings.link_url.label",
+          "info": "t:sections.hero.blocks.slide.settings.link_url.info"
+        },
+        {
+          "type": "header",
+          "content": "t:sections.hero.blocks.slide.settings.header_card.content"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_card",
+          "default": true,
+          "label": "t:sections.hero.blocks.slide.settings.show_card.label"
+        },
+        {
+          "type": "product",
+          "id": "product",
+          "label": "t:sections.hero.blocks.slide.settings.product.label",
+          "info": "t:sections.hero.blocks.slide.settings.product.info"
+        },
+        {
+          "type": "text",
+          "id": "card_eyebrow",
+          "default": "t:sections.hero.blocks.slide.settings.card_eyebrow.default",
+          "label": "t:sections.hero.blocks.slide.settings.card_eyebrow.label",
+          "info": "t:sections.hero.blocks.slide.settings.card_eyebrow.info"
+        },
+        {
+          "type": "text",
+          "id": "card_text",
+          "default": "t:sections.hero.blocks.slide.settings.card_text.default",
+          "label": "t:sections.hero.blocks.slide.settings.card_text.label"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.hero.name",
+      "blocks": [
+        {
+          "type": "slide"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

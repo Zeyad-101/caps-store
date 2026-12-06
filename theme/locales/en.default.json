@@ -1,0 +1,543 @@
+{
+  "accessibility": {
+    "skip_to_content": "Skip to content",
+    "pagination": "Pagination",
+    "main_navigation": "Main",
+    "cart_count": {
+      "one": "Cart, {{ count }} item",
+      "other": "Cart, {{ count }} items"
+    },
+    "opens_new_tab": "(opens in a new tab)"
+  },
+  "header": {
+    "home_label": "{{ shop }} — home",
+    "cart": "Cart",
+    "search": "Search",
+    "wishlist": "Wishlist",
+    "open_menu": "Open menu",
+    "mega": {
+      "shop_all": "Shop all {{ title }}",
+      "highlights": "Highlights",
+      "styles": {
+        "one": "{{ count }} style",
+        "other": "{{ count }} styles"
+      }
+    },
+    "menu": "Menu",
+    "close_menu": "Close menu",
+    "drawer": {
+      "back": "Back",
+      "back_label": "Back to main menu",
+      "featured": "Featured",
+      "shop_now": "Shop now",
+      "chat_whatsapp": "Chat on WhatsApp",
+      "instagram": "Instagram",
+      "whatsapp": "WhatsApp",
+      "socials": "Social links",
+      "utility": "More links"
+    }
+  },
+  "footer": {
+    "rights": "All rights reserved.",
+    "payment": "Payment",
+    "socials": "Social links",
+    "instagram": "Instagram",
+    "whatsapp": "WhatsApp",
+    "newsletter_note_html": "By subscribing you agree to our {{ link }}.",
+    "newsletter": {
+      "label": "Email address",
+      "placeholder": "Your email",
+      "submit": "Subscribe",
+      "success": "You're on the drop list. Check your inbox.",
+      "invalid": "Enter a valid email address.",
+      "phone_label": "Phone number",
+      "phone_placeholder": "Your phone (e.g. 010 1234 5678)",
+      "phone_invalid": "Enter a valid phone number."
+    },
+    "privacy_policy": "Privacy Policy",
+    "wordmark": "Demo Caps",
+    "menus_missing_editor": "Footer menus are empty, so the link columns are hidden. Create the menus “footer-shop”, “footer-help” and “footer-policies” in Online Store → Navigation (or pick other menus in this section’s settings). Only you see this note, in the theme editor."
+  },
+  "whatsapp": {
+    "label": "Chat with us",
+    "aria_label": "Chat with us on WhatsApp"
+  },
+  "wishlist": {
+    "add": "Add {{ title }} to wishlist",
+    "remove": "Remove {{ title }} from wishlist",
+    "count": {
+      "one": "Wishlist, {{ count }} item",
+      "other": "Wishlist, {{ count }} items"
+    },
+    "page_title": "Wishlist",
+    "empty_title": "Your wishlist is empty",
+    "empty_text": "Tap the heart on any product to save it here.",
+    "removed": "Removed from wishlist"
+  },
+  "announcement": {
+    "label": "Announcements",
+    "countdown_aria": "Sale ends in [days] days, [hours] hours and [minutes] minutes",
+    "cta_fallback": "Shop the sale",
+    "days": "Days",
+    "hours": "Hours",
+    "minutes": "Mins",
+    "seconds": "Secs",
+    "pause": "Pause announcements"
+  },
+  "general": {
+    "404": {
+      "title": "Page not found",
+      "text": "The page you are looking for does not exist or has moved.",
+      "cta": "Back to the homepage"
+    },
+    "collections": {
+      "title": "Collections"
+    },
+    "meta": {
+      "title_tagged": "{{ title }} · Tagged \"{{ tags }}\"",
+      "title_paged": "{{ title }} · Page {{ page }}",
+      "title_with_shop": "{{ title }} – {{ shop }}"
+    },
+    "pagination": {
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "password": {
+      "label": "Password",
+      "submit": "Enter",
+      "enter": "Enter with password",
+      "error": "That password is not right. Please try again."
+    },
+    "search": {
+      "title": "Search",
+      "label": "Search the store",
+      "submit": "Search",
+      "no_results": "No results found for \"{{ terms }}\".",
+      "results_count": {
+        "one": "{{ count }} result for \"{{ terms }}\"",
+        "other": "{{ count }} results for \"{{ terms }}\""
+      },
+      "pages": "Pages and articles",
+      "no_results_text": "Check the spelling or try a broader word, like \"cap\" or \"wallet\".",
+      "trending": "Trending searches"
+    },
+    "breadcrumb": {
+      "label": "Breadcrumb",
+      "home": "Home"
+    }
+  },
+  "cart": {
+    "title": "Your cart",
+    "empty": "Your cart is empty.",
+    "continue_shopping": "Continue shopping",
+    "quantity_for": "Quantity for {{ title }}",
+    "remove": "Remove",
+    "remove_item": "Remove {{ title }} from cart",
+    "subtotal": "Subtotal",
+    "update": "Update cart",
+    "checkout": "Check out",
+    "drawer": {
+      "title": "Your cart",
+      "title_count": "Your cart ({{ count }})",
+      "close": "Close cart",
+      "status_updated": {
+        "one": "Cart updated, {{ count }} item",
+        "other": "Cart updated, {{ count }} items"
+      },
+      "status_empty": "Cart updated, your cart is empty",
+      "shipping_over": "Free shipping on orders over {{ amount }}",
+      "shipping_away_html": "You're {{ amount }} away from <strong>FREE SHIPPING</strong>",
+      "shipping_unlocked_html": "You've unlocked <strong>FREE SHIPPING</strong>",
+      "items": "Cart items",
+      "updating": "Updating your cart",
+      "update_error": "We couldn't update your cart. Please try again.",
+      "variant_label": "Change option for {{ title }}",
+      "sold_out_option": "{{ option }} — sold out",
+      "decrease": "Decrease quantity of {{ title }}",
+      "increase": "Increase quantity of {{ title }}",
+      "discount": "Discount",
+      "shipping": "Shipping",
+      "shipping_calculated": "Calculated at checkout",
+      "shipping_free": "Free",
+      "total": "Total",
+      "total_after_discount": "Total (after discount)",
+      "checkout": "Checkout · {{ total }}",
+      "cod_note": "Cash on delivery: pay in cash when your order arrives",
+      "empty_heading": "Your cart is empty",
+      "empty_text": "Nothing here yet. Start with a cap or pick from our best sellers below.",
+      "empty_button_1": "Shop caps",
+      "empty_button_2": "Shop accessories",
+      "best_sellers": "Best sellers",
+      "view_all": "View all",
+      "accessory_heading": "Add an accessory & get",
+      "percent_off": "{{ percent }}% off",
+      "expected_price": "Price with discount",
+      "add": "Add",
+      "added": "Added",
+      "choose": "Choose",
+      "complete_look": "Complete your look",
+      "look_previous": "Previous products",
+      "look_next": "Next products",
+      "discount_label": "Discount code",
+      "discount_placeholder": "Discount code",
+      "apply": "Apply",
+      "discount_error": "This code is expired or not valid for these items.",
+      "remove_discount": "Remove {{ code }}",
+      "note_label": "Order note",
+      "note_placeholder": "Add a note to your order (optional)",
+      "gift_wrap": "Add gift wrap"
+    },
+    "cod_note": "Cash on delivery: pay in cash when your order arrives. Nothing to pay online."
+  },
+  "products": {
+    "add_to_cart": "Add to cart",
+    "sold_out": "Sold out",
+    "card": {
+      "sale_badge": "-{{ percent }}%",
+      "sold_out": "Sold out",
+      "quick_add": "Add {{ title }} to cart",
+      "quick_add_bar": "Quick add",
+      "choose_options": "Choose options for {{ title }}",
+      "choose_options_bar": "Choose options",
+      "notify_me": "Notify me when {{ title }} is back in stock",
+      "more_colors": "+{{ count }}",
+      "colors": "Colours",
+      "add_error": "We couldn't add this to your cart. Please try again."
+    },
+    "gallery": {
+      "label": "Product images",
+      "show": "Show image {{ number }}",
+      "play_video": "Play video",
+      "zoom": "Open the full-size image",
+      "previous": "Previous image",
+      "next": "Next image",
+      "close": "Close"
+    },
+    "product": {
+      "save": "Save {{ amount }}",
+      "rated": "Rated {{ rating }} out of {{ max }}",
+      "reviews_count": {
+        "one": "{{ count }} review",
+        "other": "{{ count }} reviews"
+      },
+      "size_guide": "Size guide",
+      "close": "Close",
+      "low_stock": {
+        "one": "Only {{ count }} left — order soon",
+        "other": "Only {{ count }} left — order soon"
+      },
+      "notify": "Notify me when it’s back",
+      "notify_title": "Back in stock alert",
+      "notify_text": "Leave your email and phone and we’ll let you know as soon as this is back.",
+      "notify_email": "Email",
+      "notify_phone": "Phone",
+      "notify_submit": "Notify me",
+      "notify_success": "Thanks! We’ll email you when it’s back in stock.",
+      "notify_body": "Back in stock: {{ product }} / {{ variant }} / {{ url }}",
+      "bundle_title": "Bundle & save",
+      "bundle_pieces": {
+        "one": "{{ count }} piece",
+        "other": "{{ count }} pieces"
+      },
+      "bundle_each": "{{ price }} each",
+      "bundle_save": "Save {{ percent }}%",
+      "cross_sell": "Add {{ collection }} & get",
+      "cross_sell_off": "{{ percent }}% off",
+      "cross_sell_sub": "Applied automatically at checkout",
+      "cross_sell_cta": "Shop",
+      "qty": "Quantity",
+      "qty_down": "Decrease quantity",
+      "qty_up": "Increase quantity",
+      "add_total": "Add to cart — {{ total }}",
+      "unavailable": "Unavailable",
+      "delivery_plain": "Arrives in {{ days }} working days",
+      "delivery_countdown_html": "<strong>Order within {{ time }}</strong> — arrives {{ range }}",
+      "delivery_later_html": "<strong>Order now</strong> — arrives {{ range }}",
+      "delivery_time": "{{ hours }}h {{ minutes }}m",
+      "delivery_regions": "Delivery times by region",
+      "share": "Share",
+      "share_whatsapp": "WhatsApp",
+      "share_copy": "Copy link",
+      "share_copied": "Link copied",
+      "share_more": "More"
+    },
+    "look": {
+      "include": "Include {{ title }}",
+      "option": "Option for {{ title }}",
+      "total": "Total",
+      "add_both": "Add both to cart",
+      "add_all": "Add all {{ count }} to cart"
+    },
+    "quick_view": {
+      "open": "Quick view",
+      "open_label": "Quick view of {{ title }}",
+      "details": "View full details",
+      "close": "Close"
+    },
+    "size_guide": {
+      "table_label": "Size chart (scrolls sideways)"
+    }
+  },
+  "blogs": {
+    "article": {
+      "by_author": "By {{ author }}",
+      "empty": "No articles yet. Check back soon."
+    },
+    "comments": {
+      "title": {
+        "one": "{{ count }} comment",
+        "other": "{{ count }} comments"
+      },
+      "form_title": "Leave a comment",
+      "name": "Name",
+      "email": "Email",
+      "message": "Comment",
+      "submit": "Post comment",
+      "moderated": "Comments are checked before they appear.",
+      "success": "Your comment was posted.",
+      "success_moderated": "Thanks! Your comment will appear once it has been checked."
+    }
+  },
+  "gift_card": {
+    "title": "Your gift card",
+    "balance": "Balance",
+    "code": "Gift card code",
+    "continue": "Start shopping",
+    "initial": "Original value: {{ amount }}",
+    "expires_on": "Valid until {{ date }}",
+    "expired": "This gift card has expired.",
+    "disabled": "This gift card is no longer active.",
+    "copy": "Copy code",
+    "copied": "Gift card code copied",
+    "qr_label": "QR code for this gift card",
+    "print": "Print",
+    "apple_wallet": "Add to Apple Wallet"
+  },
+  "customer": {
+    "form": {
+      "email": "Email",
+      "password": "Password",
+      "password_confirmation": "Confirm password",
+      "first_name": "First name",
+      "last_name": "Last name"
+    },
+    "account": {
+      "title": "Account",
+      "welcome": "Welcome back, {{ name }}.",
+      "navigation": "Account navigation",
+      "log_out": "Log out",
+      "orders": "Orders",
+      "no_orders": "You have not placed any orders yet."
+    },
+    "login": {
+      "title": "Log in",
+      "submit": "Log in",
+      "forgot_password": "Forgot your password?",
+      "send_reset": "Send reset email",
+      "reset_email_sent": "We have sent you an email with a link to reset your password.",
+      "create_account": "Create an account"
+    },
+    "register": {
+      "title": "Create account",
+      "submit": "Create account",
+      "have_account": "Already have an account? Log in"
+    },
+    "addresses": {
+      "title": "Addresses",
+      "back": "Back to account",
+      "none": "You have no saved addresses.",
+      "default": "Default address",
+      "add_title": "Add a new address",
+      "add": "Add address",
+      "company": "Company",
+      "address1": "Address",
+      "address2": "Apartment, suite, etc.",
+      "city": "City",
+      "country": "Country",
+      "province": "Governorate",
+      "zip": "Postal code",
+      "phone": "Phone",
+      "set_default": "Set as default address",
+      "edit": "Edit",
+      "update": "Save address",
+      "delete": "Delete address"
+    },
+    "order": {
+      "title": "Order {{ name }}",
+      "back": "Back to account",
+      "quantity": "Quantity: {{ count }}",
+      "subtotal": "Subtotal",
+      "total": "Total",
+      "shipping_address": "Shipping address",
+      "payment_status": "Payment",
+      "fulfillment_status": "Delivery",
+      "cancelled": "Cancelled on {{ date }}",
+      "fulfilled_on": "Shipped on {{ date }}",
+      "track": "Track shipment",
+      "discount": "Discount",
+      "shipping": "Shipping",
+      "tax": "Tax",
+      "billing_address": "Billing address"
+    },
+    "activate": {
+      "title": "Activate account",
+      "submit": "Activate account",
+      "decline": "Decline invitation"
+    },
+    "reset": {
+      "title": "Reset password",
+      "submit": "Reset password"
+    }
+  },
+  "price": {
+    "regular": "Regular price",
+    "sale": "Sale price"
+  },
+  "search": {
+    "placeholder": "Search caps, wallets, glasses…",
+    "input_label": "Search the store",
+    "dialog_label": "Search",
+    "clear": "Clear",
+    "clear_input": "Clear search",
+    "clear_recent": "Clear recent searches",
+    "close": "Close search",
+    "cancel": "Cancel",
+    "results": "Search results",
+    "suggestions": "Suggestions",
+    "collections": "Collections",
+    "view_all": "View all results",
+    "recent": "Recent searches",
+    "trending": "Trending now",
+    "popular": "Popular right now",
+    "no_results_title": "No results for “{{ q }}”",
+    "no_results_text": "Check the spelling or try a more general term.",
+    "you_might_like": "You might like",
+    "results_status": {
+      "one": "Showing {{ count }} product",
+      "other": "Showing {{ count }} products"
+    },
+    "products": "Products",
+    "suggestions_status": {
+      "one": "{{ count }} suggestion found",
+      "other": "{{ count }} suggestions found"
+    }
+  },
+  "sections": {
+    "hero": {
+      "carousel_label": "Hero slideshow",
+      "slide_label": "[index] of [count]",
+      "go_to_slide": "Slide [index] of [count]",
+      "pause": "Pause",
+      "scroll": "Scroll",
+      "shop": "Shop"
+    },
+    "feature_strip": {
+      "label": "Our promises"
+    },
+    "category_tiles": {
+      "products": {
+        "one": "{{ count }} product",
+        "other": "{{ count }} products"
+      },
+      "placeholder_title": "Collection title",
+      "name_separator": ", "
+    },
+    "ugc_videos": {
+      "play": "Video by {{ handle }}",
+      "play_caption": "Video by {{ handle }}: {{ caption }}",
+      "play_untitled": "Customer video {{ number }}",
+      "sound": "Sound on, video {{ number }}",
+      "previous_video": "Previous video",
+      "next_video": "Next video",
+      "go_to": "Go to video {{ number }} of {{ total }}",
+      "pause_all": "Pause videos",
+      "region": "Customer videos"
+    },
+    "reviews": {
+      "region": "Customer reviews",
+      "rated": "Rated {{ rating }} out of 5",
+      "based_on": {
+        "one": "Based on {{ formatted }} review",
+        "other": "Based on {{ formatted }} reviews"
+      },
+      "write": "Write a review",
+      "read_more": "Read more",
+      "read_less": "Show less",
+      "verified": "Verified buyer",
+      "previous": "Previous reviews",
+      "next": "Next reviews",
+      "empty_hint": "No real reviews to show yet, so this section is hidden on your store. Add the Judge.me reviews carousel as an app block here, or add real reviews in Content → Metaobjects → Featured review and pick them. Entries named “demo-…” are never shown."
+    },
+    "product_reviews": {
+      "hint": "Add the reviews app block (Judge.me: Review widget) to this section."
+    },
+    "apps": {
+      "empty_hint": "Add an app block (for example the Judge.me reviews carousel). This section is hidden while it is empty."
+    },
+    "product_marquee": {
+      "region": "More products",
+      "pause": "Pause the moving products",
+      "empty_hint": "No products with photos to show. Pick a collection or add product photos."
+    }
+  },
+  "collections": {
+    "products_count": {
+      "one": "{{ count }} product",
+      "other": "{{ count }} products"
+    },
+    "showing": "Showing {{ shown }} of {{ total }}",
+    "load_more": "Load more",
+    "loading": "Loading",
+    "empty_filtered_title": "No products match these filters",
+    "empty_filtered_text": "Try removing a filter or two, or browse the full collection.",
+    "empty_title": "Restocking soon",
+    "empty_text": "This collection is empty right now. New pieces land here first.",
+    "clear_filters": "Clear all filters",
+    "view_all": "View all",
+    "you_might_like": "You might like",
+    "tabs_label": "Product types",
+    "facets": {
+      "filters": "Filters",
+      "applied": "{{ count }} applied",
+      "chip": "{{ name }}: {{ value }}",
+      "remove": "Remove filter",
+      "clear_all": "Clear all",
+      "sort": "Sort:",
+      "apply": "Apply",
+      "close": "Close filters",
+      "min": "Min",
+      "max": "Max",
+      "show_results": {
+        "one": "Show {{ count }} result",
+        "other": "Show {{ count }} results"
+      }
+    }
+  },
+  "pages": {
+    "contact": {
+      "title": "Contact",
+      "whatsapp": "Chat on WhatsApp",
+      "whatsapp_sub": "The fastest way to reach us",
+      "instagram": "Instagram",
+      "instagram_sub": "DM us or follow the drops",
+      "response_title": "Response time",
+      "form_title": "Send us a message",
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone (optional)",
+      "message": "Message",
+      "send": "Send message",
+      "success": "Thanks! We got your message and will reply soon.",
+      "email_card": "Email us",
+      "address": "Address"
+    },
+    "faq": {
+      "title": "FAQ",
+      "empty_hint": "Add questions in Content → Metaobjects → FAQ item."
+    }
+  },
+  "notify_popup": {
+    "close": "Close",
+    "heading": "Notify me of new drops"
+  }
+}

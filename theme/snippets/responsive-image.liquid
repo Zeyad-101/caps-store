@@ -1,0 +1,64 @@
+{% doc %}
+  Renders an image as <img> with a srcset, explicit width/height (no layout shift) and
+  the given sizes. Falls back to the theme placeholder SVG when no image is passed.
+  Accepts an image or a media object (the media preview image is used).
+
+  @param {image} image - Image (or media) to render. Blank renders the placeholder SVG.
+  @param {string} sizes - The sizes attribute, e.g. '(min-width: 750px) 50vw, 100vw'.
+  @param {string} [widths] - Comma-separated srcset widths. Defaults to 360,540,720,900,1080,1296,1512,1728,2048.
+  @param {string} [loading] - 'lazy' (default) or 'eager'. Use 'eager' for the LCP image.
+  @param {string} [fetchpriority] - 'high', 'low' or 'auto'. The attribute is only output when passed.
+  @param {string} [class] - Extra CSS classes for the element.
+  @param {string} [alt] - Alt text. Falls back to the image's own alt text when not passed.
+    Pass an explicit empty string (alt: '') to mark the image as decorative and output alt="".
+
+  @example
+  {% render 'responsive-image', image: product.featured_media, sizes: '(min-width: 750px) 50vw, 100vw', loading: 'eager', fetchpriority: 'high' %}
+{% enddoc %}
+
+{%- liquid
+  assign source = image.preview_image | default: image
+  assign image_widths = widths | default: '360,540,720,900,1080,1296,1512,1728,2048'
+  assign image_loading = loading | default: 'lazy'
+  if alt == ''
+    comment
+      Explicit empty string means decorative: keep alt="" (the default filter would treat it as blank and fall back).
+    endcomment
+    assign image_alt = ''
+  else
+    assign image_alt = alt | default: source.alt
+  endif
+  assign image_class = 'responsive-image'
+  if class != blank
+    assign image_class = image_class | append: ' ' | append: class
+  endif
+-%}
+
+{%- if source != blank -%}
+  {%- if fetchpriority != blank -%}
+    {{
+      source
+      | image_url: width: 2048
+      | image_tag:
+        widths: image_widths,
+        sizes: sizes,
+        loading: image_loading,
+        fetchpriority: fetchpriority,
+        class: image_class,
+        alt: image_alt
+    }}
+  {%- else -%}
+    {{
+      source
+      | image_url: width: 2048
+      | image_tag:
+        widths: image_widths,
+        sizes: sizes,
+        loading: image_loading,
+        class: image_class,
+        alt: image_alt
+    }}
+  {%- endif -%}
+{%- else -%}
+  {{ 'image' | placeholder_svg_tag: image_class }}
+{%- endif -%}

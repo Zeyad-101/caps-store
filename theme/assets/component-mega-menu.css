@@ -1,0 +1,457 @@
+/*
+ * Desktop mega menu: trigger, page dim, panel, columns, rows, highlights, featured card.
+ * Penpot "HP/02 state c" (notes section 2) and spec section 6. Loaded by sections/header.liquid only when
+ * the menu has a link with children. The panel is absolutely positioned against .header (full width, below
+ * the bar), so nothing between .header and the panel may carry a transform (see section-header.css).
+ * Desktop only: .header__nav is display: none below 1024px, which hides every panel with it.
+ */
+
+.mega-menu {
+  display: flex;
+}
+
+/* ---------- Trigger ---------- */
+
+.header__link--trigger {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  &[aria-expanded='true']::after {
+    transform: scaleX(1);
+  }
+}
+
+.header__chevron {
+  display: inline-grid;
+  font-size: 14px;
+  line-height: 1;
+  transition: transform 200ms;
+}
+
+.header__link--trigger[aria-expanded='true'] .header__chevron {
+  transform: rotate(180deg);
+}
+
+/* ---------- Page dim ---------- */
+
+/* Inside .header's stacking context: above the page, below the bar (--z-dim sits below --z-header). */
+.header__dim {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--scrim);
+  opacity: 0;
+
+  &.is-visible {
+    opacity: 1;
+  }
+}
+
+/* ---------- Panel ---------- */
+
+.mega {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
+  z-index: 1;
+  max-block-size: calc(100dvh - var(--header-box));
+  padding-block: 48px 40px;
+  overflow-y: auto;
+  border-block-end: 1px solid var(--border-dark);
+  background: var(--color-carbon);
+  box-shadow: var(--shadow-mega);
+  color: var(--color-paper);
+  opacity: 0;
+  transform: translateY(-8px);
+
+  &.is-open {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mega__inner {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(32px, 5vw, 72px);
+}
+
+.mega__columns {
+  display: flex;
+  flex: 0 1 auto;
+  gap: clamp(32px, 5vw, 72px);
+  min-inline-size: 0;
+}
+
+.mega__column {
+  flex: 0 1 264px;
+  inline-size: 264px;
+  min-inline-size: 180px;
+}
+
+.mega__eyebrow {
+  margin: 0 0 6px;
+  font-family: var(--font-body);
+  font-size: var(--text-label-size);
+  font-weight: 600;
+  line-height: var(--text-label-line);
+  letter-spacing: var(--text-label-tracking);
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.5);
+}
+
+/* ---------- Rows ---------- */
+
+.mega__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mega__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  block-size: 76px;
+  margin-inline: -12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  color: var(--color-paper);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--surface-hover-dark);
+  }
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+  }
+
+  .icon {
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    inline-size: 20px;
+    block-size: 20px;
+    color: var(--color-volt);
+    stroke-width: 1.75;
+    opacity: 0;
+    transition: opacity 200ms;
+  }
+
+  &:hover .icon,
+  &:focus-visible .icon {
+    opacity: 1;
+  }
+}
+
+.mega__thumb {
+  flex: none;
+  display: block;
+  inline-size: 56px;
+  block-size: 56px;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-fog) 22%, var(--color-carbon)), var(--color-carbon));
+}
+
+.mega__thumb-image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.mega__row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.mega__row-title {
+  overflow-wrap: anywhere;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.mega__row-meta {
+  font-family: var(--font-body);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+  line-height: var(--text-caption-line);
+  letter-spacing: var(--text-caption-tracking);
+  color: rgb(255 255 255 / 0.6);
+}
+
+/* ---------- "Shop all" footer link ---------- */
+
+.mega__shop-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 12px;
+  padding-block: 6px;
+  border-radius: var(--radius-control);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3333;
+  letter-spacing: 0.093em;
+  text-decoration: none;
+  text-transform: uppercase;
+  color: var(--color-volt);
+
+  .icon {
+    inline-size: 16px;
+    block-size: 16px;
+    transition: transform 200ms;
+  }
+
+  &:hover .icon {
+    transform: translateX(4px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+/* ---------- Highlights ---------- */
+
+.mega__highlights {
+  flex: 0 1 200px;
+  min-inline-size: 150px;
+}
+
+.mega__highlight-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mega__highlight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  border-radius: var(--radius-control);
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: rgb(255 255 255 / 0.9);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-paper);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.mega__pill {
+  display: inline-flex;
+  align-items: center;
+  block-size: 20px;
+  padding-inline: 8px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.132em;
+  text-transform: uppercase;
+}
+
+/* Volt fill with ink text; outline = ink fill, 1px inside Volt@0.6 border, Volt text (on a dark surface). */
+.mega__pill--solid {
+  background: var(--color-volt);
+  color: var(--color-ink);
+}
+
+.mega__pill--outline {
+  background: var(--color-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-volt) 60%, transparent);
+  color: var(--color-volt);
+}
+
+/* ---------- Featured card ---------- */
+
+.mega__featured {
+  position: relative;
+  display: flex;
+  flex: 0 1 360px;
+  flex-direction: column;
+  justify-content: flex-end;
+  inline-size: 360px;
+  min-inline-size: 280px;
+  block-size: 320px;
+  margin-block-start: -8px;
+  margin-inline-start: auto;
+  padding: 24px 24px 16px;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--color-ink);
+  isolation: isolate;
+
+  /* Bottom ink scrim under the text. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: -1;
+    block-size: 200px;
+    background: linear-gradient(to top, var(--color-ink), transparent);
+  }
+
+  /* 1px inside border, above the image. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--border-dark);
+    pointer-events: none;
+  }
+}
+
+.mega__featured-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.mega__featured-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-inline-size: 0;
+}
+
+.mega__badge {
+  display: inline-flex;
+  align-items: center;
+  block-size: 24px;
+  padding-inline: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-volt);
+  font-family: var(--font-body);
+  font-size: var(--text-label-size);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: var(--text-label-tracking);
+  text-transform: uppercase;
+  color: var(--color-ink);
+}
+
+.mega__featured-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  max-inline-size: 100%;
+  margin: 0;
+  padding-block-end: 4px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-family: var(--font-heading);
+  font-size: 28px;
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 1.07;
+  text-transform: uppercase;
+  color: var(--color-paper);
+}
+
+.mega__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 20px;
+  block-size: 56px;
+  padding: 8px 8px 8px 24px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.1);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.3),
+    0 8px 24px rgb(0 0 0 / 0.3);
+  font-family: var(--font-body);
+  font-size: var(--text-button-size);
+  font-weight: 600;
+  line-height: var(--text-button-line);
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  color: var(--color-paper);
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.3),
+      0 8px 24px rgb(0 0 0 / 0.3),
+      var(--focus-ring);
+  }
+}
+
+.mega__cta-circle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50%;
+  background: var(--color-paper);
+  font-size: 20px;
+  color: var(--color-ink);
+  transition: transform 200ms;
+}
+
+.mega__cta:hover .mega__cta-circle {
+  transform: translateX(2px);
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .mega {
+    transition:
+      opacity 200ms,
+      transform 200ms;
+  }
+
+  .header__dim {
+    transition: opacity 200ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header__chevron,
+  .mega__row .icon,
+  .mega__shop-all .icon,
+  .mega__cta-circle {
+    transition: none;
+  }
+
+  .mega__shop-all:hover .icon,
+  .mega__cta:hover .mega__cta-circle {
+    transform: none;
+  }
+}

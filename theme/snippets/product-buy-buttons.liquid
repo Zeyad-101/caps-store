@@ -1,0 +1,73 @@
+{% doc %}
+  Product page buy area (Penpot PDP / 01): quantity stepper, ADD TO CART (with the line total: price × quantity, less
+  the bundle discount for 2 or 3 pieces) and, when on, Shopify's dynamic checkout button styled as an outline "Buy it
+  now". The form posts to the cart without JavaScript; with it, <product-form> (component-product-form.js) adds through
+  the Cart API and opens the cart drawer. On variant change the button is disabled and reads "Sold out" for an
+  unavailable variant or "Unavailable" for a combination that does not exist; Buy it now hides with it.
+  The phone-only sticky bar (component-sticky-atc.css) repeats the thumb, title, price and a button that submits this
+  form; it slides in once the main button scrolls out of view.
+
+  @param {product} product - The product.
+  @param {string} section_id - The section id (data-product-form).
+  @param {boolean} [show_dynamic_checkout] - Show "Buy it now".
+  @param {boolean} [show_sticky] - Render the phone sticky bar.
+
+  @example
+  {% render 'product-buy-buttons', product: product, section_id: section.id, show_dynamic_checkout: true, show_sticky: true %}
+{% enddoc %}
+
+{%- liquid
+  assign v = product.selected_or_first_available_variant
+  assign v_price = v.price | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code
+-%}
+<product-form class="product-buy" data-error="{{ 'products.card.add_error' | t }}">
+  {%- form 'product', product, class: 'product-buy__form', data-product-form: section_id -%}
+    <input type="hidden" name="id" value="{{ v.id }}">
+    <div class="product-buy__row">
+      <div class="product-buy__qty" data-qty-stepper>
+        <button type="button" class="product-buy__step" data-qty-step="-1" aria-label="{{ 'products.product.qty_down' | t }}">{% render 'icon', name: 'minus' %}</button>
+        <input class="product-buy__qty-input" type="number" name="quantity" value="1" min="1" max="99" inputmode="numeric" aria-label="{{ 'products.product.qty' | t }}">
+        <button type="button" class="product-buy__step" data-qty-step="1" aria-label="{{ 'products.product.qty_up' | t }}">{% render 'icon', name: 'plus' %}</button>
+      </div>
+      <button
+        type="submit"
+        class="product-buy__add"
+        data-add
+        data-label-add="{{ 'products.add_to_cart' | t }}"
+        data-label-total="{{ 'products.product.add_total' | t: total: '[total]' }}"
+        data-label-sold="{{ 'products.sold_out' | t }}"
+        data-label-na="{{ 'products.product.unavailable' | t }}"
+        {% unless v.available %}disabled{% endunless %}
+      >
+        {%- if v.available -%}{{ 'products.product.add_total' | t: total: v_price }}{%- else -%}{{ 'products.sold_out' | t }}{%- endif -%}
+      </button>
+    </div>
+    {%- if show_dynamic_checkout -%}
+      <div class="product-buy__dynamic" data-dynamic{% unless v.available %} hidden{% endunless %}>{{ form | payment_button }}</div>
+    {%- endif -%}
+    <div class="product-buy__error" role="alert" data-product-form-error>
+      <p class="product-card__error-body" hidden>
+        {%- render 'icon', name: 'alert-circle' -%}
+        <span data-product-form-error-text></span>
+      </p>
+    </div>
+  {%- endform -%}
+</product-form>
+
+{%- if show_sticky -%}
+  {{ 'component-sticky-atc.css' | asset_url | stylesheet_tag }}
+  <div class="sticky-atc glass-dark" data-sticky-atc aria-hidden="true">
+    <span class="sticky-atc__thumb">
+      {%- if product.featured_image != blank -%}
+        {{- product.featured_image | image_url: width: 96 | image_tag: loading: 'lazy', alt: '', width: 48, height: 48 -}}
+      {%- endif -%}
+    </span>
+    <span class="sticky-atc__text">
+      <span class="sticky-atc__title">{{ product.title | escape }}</span>
+      {%- render 'product-price', variant: v -%}
+    </span>
+    <button type="button" class="sticky-atc__add" data-sticky-add tabindex="-1"{% unless v.available %} disabled{% endunless %}>
+      {{- 'products.add_to_cart' | t -}}
+    </button>
+  </div>
+{%- endif -%}

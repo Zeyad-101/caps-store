@@ -1,0 +1,158 @@
+/*
+ * Product marquee (sections/product-marquee.liquid): an endless strip of product photos, price only. The track holds
+ * the list twice and slides by -50% (transform only), so the loop has no seam. Pauses on hover, keyboard focus and
+ * the pause button; under reduced motion it stands still and scrolls by hand.
+ */
+
+.pmarquee {
+  display: block;
+  overflow: hidden;
+}
+
+.pmarquee__heading {
+  margin: 0 auto 24px;
+}
+
+.pmarquee__viewport {
+  overflow: hidden;
+
+  /* Touch screens: the strip can also be swiped by hand (it pauses while touched, see the section script). */
+  @media (pointer: coarse) {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
+.pmarquee__track {
+  display: flex;
+  inline-size: max-content;
+}
+
+/* [role='list'] outranks base.css's list reset. */
+.pmarquee__list[role='list'] {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0 6px;
+  list-style: none;
+
+  @media (min-width: 1024px) {
+    gap: 20px;
+    padding: 0 10px;
+  }
+}
+
+.pmarquee__item {
+  flex: none;
+  inline-size: 150px;
+
+  @media (min-width: 1024px) {
+    inline-size: 220px;
+  }
+}
+
+.pmarquee__link {
+  display: grid;
+  gap: 8px;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.pmarquee__media {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: var(--product-media-ratio, 4 / 5);
+  border-radius: var(--radius-card);
+  background: var(--color-fog);
+}
+
+.pmarquee__image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.pmarquee__price {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pmarquee__controls {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: 12px;
+}
+
+.pmarquee__pause {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+
+  & svg {
+    inline-size: 14px;
+    block-size: 14px;
+  }
+
+  & svg + svg,
+  &[aria-pressed='true'] svg:first-child {
+    display: none;
+  }
+
+  &[aria-pressed='true'] svg + svg {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pmarquee.is-ready .pmarquee__track {
+    animation: pmarquee-slide var(--pmarquee-duration, 60s) linear infinite;
+  }
+
+  .pmarquee:hover .pmarquee__track,
+  .pmarquee:focus-within .pmarquee__track,
+  .pmarquee[data-paused] .pmarquee__track,
+  .pmarquee[data-touching] .pmarquee__track {
+    animation-play-state: paused;
+  }
+
+  @media (hover: hover) {
+    .pmarquee__image {
+      transition: transform 300ms ease;
+    }
+
+    .pmarquee__link:hover .pmarquee__image {
+      transform: scale(1.04);
+    }
+  }
+}
+
+@keyframes pmarquee-slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Reduced motion: no movement, the strip scrolls by hand and the pause button has nothing to do. */
+@media (prefers-reduced-motion: reduce) {
+  .pmarquee__viewport {
+    overflow-x: auto;
+  }
+
+  .pmarquee__track > .pmarquee__list + .pmarquee__list,
+  .pmarquee__controls {
+    display: none;
+  }
+}

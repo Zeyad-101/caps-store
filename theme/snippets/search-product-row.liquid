@@ -1,0 +1,29 @@
+{% doc %}
+  A compact product row for the search panel: 56x70 thumbnail, title and price. Renders only the link, so the caller
+  decides the wrapper (an option of the results listbox, or a plain list item in the start and no-results states).
+  Styles: assets/section-predictive-search.css (.search-row).
+
+  @param {product} product - The product to show.
+  @param {boolean} [show_price] - Show the price. Defaults to true.
+  @param {string} [option_id] - When set, the link becomes role="option" with this id (a result of the search listbox).
+
+  @example
+  <li>{% render 'search-product-row', product: product, show_price: settings.search_show_price %}</li>
+{% enddoc %}
+
+<a class="search-row" href="{{ product.url }}"{% if option_id != blank %} role="option" id="{{ option_id }}"{% endif %}>
+  <span class="search-row__media">
+    {%- render 'responsive-image',
+      image: product.featured_media,
+      sizes: '56px',
+      widths: '112,168',
+      class: 'search-row__image'
+    -%}
+  </span>
+  <span class="search-row__text">
+    <span class="search-row__title">{{ product.title | escape }}</span>
+    {%- if show_price != false -%}
+      {%- render 'price', product_or_variant: product, size: 'card' -%}
+    {%- endif -%}
+  </span>
+</a>

@@ -1,0 +1,44 @@
+{{ 'section-account.css' | asset_url | stylesheet_tag }}
+
+<div class="account container">
+  <h1 class="visually-hidden">{{ 'customer.activate.title' | t }}</h1>
+
+  {%- form 'activate_customer_password', novalidate: 'novalidate' -%}
+    {%- if form.errors -%}
+      <div class="form-message form-message--error" role="alert" id="FormErrors-{{ section.id }}-1" tabindex="-1" autofocus>
+        {%- render 'icon', name: 'alert-circle' -%}
+        <div>{{ form.errors | default_errors }}</div>
+      </div>
+    {%- endif -%}
+
+    <label for="ActivatePassword-{{ section.id }}">{{ 'customer.form.password' | t }}</label>
+    <input
+      id="ActivatePassword-{{ section.id }}"
+      type="password"
+      name="customer[password]"
+      autocomplete="new-password"
+      required
+      {% if form.errors %} aria-describedby="FormErrors-{{ section.id }}-1"{% if form.errors contains 'password' %} aria-invalid="true"{% endif %}{% endif %}
+    >
+
+    <label for="ActivateConfirm-{{ section.id }}">{{ 'customer.form.password_confirmation' | t }}</label>
+    <input
+      id="ActivateConfirm-{{ section.id }}"
+      type="password"
+      name="customer[password_confirmation]"
+      autocomplete="new-password"
+      required
+      {% if form.errors %} aria-describedby="FormErrors-{{ section.id }}-1"{% if form.errors contains 'password_confirmation' %} aria-invalid="true"{% endif %}{% endif %}
+    >
+
+    <button type="submit">{{ 'customer.activate.submit' | t }}</button>
+    <button type="submit" name="decline">{{ 'customer.activate.decline' | t }}</button>
+  {%- endform -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.main_activate_account.name",
+  "settings": []
+}
+{% endschema %}

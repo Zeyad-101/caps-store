@@ -1,0 +1,175 @@
+{%- comment -%}
+  Featured collection (Penpot HP/06 "Featured caps", simplified by the owner 2026-12-01): a small "View all" link
+  above a full-width product grid (4 per row on computers, 3 on tablets, 2 on phones). No heading column and no bottom
+  button (it repeated the link). A visually hidden h2 names the list. data-product-cards tells layout/theme.liquid that cards show at first paint, so their styles must block.
+  A blank or empty collection renders nothing (placeholder cards in the theme editor).
+{%- endcomment -%}
+
+{%- liquid
+  assign featured = section.settings.collection
+  assign card_limit = section.settings.product_count | plus: 0
+  assign heading_id = 'FeaturedCollectionHeading-' | append: section.id
+  assign has_products = false
+  if featured != blank and featured.products.size > 0
+    assign has_products = true
+  endif
+  assign pool_limit = card_limit
+  if section.settings.randomize
+    assign pool_limit = 24
+  endif
+  comment
+    The card's real width: the container is the viewport less two 16px gutters, capped at 1280px, split into
+    2 columns (12px gap), 3 from 750px (24px gaps) and 4 across the full row from 1024px (24px gaps).
+  endcomment
+  assign card_sizes = '(min-width: 1024px) calc((min(100vw - 32px, 1280px) - 72px) / 4), (min-width: 750px) calc((100vw - 80px) / 3), calc(50vw - 22px)'
+  assign eager_first_row = false
+  if section.index == 1 and section.settings.randomize == false
+    assign eager_first_row = true
+  endif
+-%}
+
+{%- if has_products or request.design_mode -%}
+  {{ 'section-featured-collection.css' | asset_url | stylesheet_tag }}
+
+  {%- liquid
+    assign list_label = featured.title | default: section.settings.link_label
+  -%}
+  <div class="featured-collection container section-rhythm" data-rhythm="light" style="--section-pt: {{ section.settings.padding_top }}px; --section-pb: {{ section.settings.padding_bottom }}px;"{% if has_products %} data-product-cards{% endif %}>
+    {%- comment -%} No text column: a small link above the grid, then the products across the full row. {%- endcomment -%}
+    <h2 class="visually-hidden" id="{{ heading_id }}">{{ list_label | escape }}</h2>
+    {%- if section.settings.link_label != blank and featured != blank -%}
+      <a class="featured-collection__link text-button" href="{{ featured.url }}">
+        {{- section.settings.link_label | escape -}}
+        <span class="featured-collection__arrow" aria-hidden="true">{% render 'icon', name: 'arrow-right' %}</span>
+      </a>
+    {%- endif -%}
+
+    <ul class="featured-collection__grid" role="list" aria-labelledby="{{ heading_id }}"{% if has_products and section.settings.randomize %} data-show="{{ card_limit }}"{% endif %}>
+      {%- if has_products -%}
+        {%- for product in featured.products limit: pool_limit -%}
+          {%- liquid
+            assign card_loading = 'lazy'
+            if eager_first_row and forloop.index <= 4
+              assign card_loading = 'eager'
+            endif
+          -%}
+          <li class="featured-collection__item"{% if forloop.index > card_limit %} hidden{% endif %}>
+            {% render 'product-card', product: product, sizes: card_sizes, loading: card_loading %}
+          </li>
+        {%- endfor -%}
+      {%- else -%}
+        {%- for i in (1..card_limit) -%}
+          <li class="featured-collection__item" aria-hidden="true">
+            {{ 'product-1' | placeholder_svg_tag: 'featured-collection__placeholder' }}
+          </li>
+        {%- endfor -%}
+      {%- endif -%}
+    </ul>
+    {%- if has_products and section.settings.randomize -%}
+      {% render 'featured-shuffle' %}
+    {%- endif -%}
+  </div>
+
+  {%- if has_products -%}
+    <script src="{{ 'component-product-form.js' | asset_url }}" type="module" defer></script>
+  {%- endif -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.featured_collection.name",
+  "tag": "section",
+  "disabled_on": {
+    "groups": [
+      "header",
+      "footer"
+    ]
+  },
+  "settings": [
+    {
+      "type": "header",
+      "content": "t:sections.featured_collection.settings.products_header.content"
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "t:sections.featured_collection.settings.collection.label",
+      "info": "t:sections.featured_collection.settings.collection.info"
+    },
+    {
+      "type": "select",
+      "id": "product_count",
+      "label": "t:sections.featured_collection.settings.product_count.label",
+      "info": "t:sections.featured_collection.settings.product_count.info",
+      "options": [
+        {
+          "value": "4",
+          "label": "t:sections.featured_collection.settings.product_count.options__4"
+        },
+        {
+          "value": "6",
+          "label": "t:sections.featured_collection.settings.product_count.options__6"
+        },
+        {
+          "value": "8",
+          "label": "t:sections.featured_collection.settings.product_count.options__8"
+        },
+        {
+          "value": "12",
+          "label": "t:sections.featured_collection.settings.product_count.options__12"
+        }
+      ],
+      "default": "8"
+    },
+    {
+      "type": "checkbox",
+      "id": "randomize",
+      "default": true,
+      "label": "t:sections.featured_collection.settings.randomize.label",
+      "info": "t:sections.featured_collection.settings.randomize.info"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.featured_collection.settings.link_header.content"
+    },
+    {
+      "type": "text",
+      "id": "link_label",
+      "default": "t:sections.featured_collection.defaults.link_label",
+      "label": "t:sections.featured_collection.settings.link_label.label",
+      "info": "t:sections.featured_collection.settings.link_label.info"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.spacing.header"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 8,
+      "unit": "t:sections.spacing.unit",
+      "label": "t:sections.spacing.padding_top",
+      "info": "t:sections.spacing.padding_top_info",
+      "default": 96
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 8,
+      "unit": "t:sections.spacing.unit",
+      "label": "t:sections.spacing.padding_bottom",
+      "info": "t:sections.spacing.padding_bottom_info",
+      "default": 96
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.featured_collection.name"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,118 @@
+{%- comment -%}
+  Floating WhatsApp button (spec section 9). A Volt circle with an ink glyph; on hover and keyboard focus (fine
+  pointers only) the label reveals leftwards through a clip-path inset. It stays hidden for the first 2 s or until
+  the first scroll (the inline module adds .is-visible), while the home hero or the footer's bottom bar is on screen
+  (so it never covers the hero's buttons and product card, or the copyright and Cash on Delivery badge), and while a
+  menu or drawer locks the page (html[data-overlay]). On product pages it
+  rises above the phone sticky add-to-cart bar (--sticky-atc-offset) and clears the iPhone home indicator.
+  Renders nothing when the feature is off or the number is blank. The link comes from snippets/whatsapp-url.liquid.
+{%- endcomment -%}
+
+{%- if settings.enable_floating_whatsapp and settings.whatsapp_number != blank -%}
+  {{ 'section-floating-whatsapp.css' | asset_url | stylesheet_tag }}
+
+  {%- liquid
+    assign label = section.settings.label | escape
+    if label == blank
+      assign label = 'whatsapp.label' | t
+    endif
+    assign fab_class = 'whatsapp-fab'
+    unless section.settings.show_desktop
+      assign fab_class = fab_class | append: ' whatsapp-fab--no-desktop'
+    endunless
+    unless section.settings.show_mobile
+      assign fab_class = fab_class | append: ' whatsapp-fab--no-mobile'
+    endunless
+  -%}
+
+  <a
+    class="{{ fab_class }}"
+    href="{% render 'whatsapp-url' %}"
+    target="_blank"
+    rel="noopener"
+    aria-label="{{ 'whatsapp.aria_label' | t }} {{ 'accessibility.opens_new_tab' | t }}"
+    data-whatsapp-fab
+  >
+    <span class="whatsapp-fab__surface">
+      <span class="whatsapp-fab__label" aria-hidden="true">{{ label }}</span>
+      {%- render 'icon', name: 'whatsapp' -%}
+    </span>
+  </a>
+
+  <script type="module">
+    const fab = document.querySelector('[data-whatsapp-fab]');
+    if (fab) {
+      let armed = false;
+      // Areas the button must never cover: the home hero (buttons, product card) and the footer's bottom bar
+      // (copyright, Cash on Delivery badge). While any of them is on screen the button steps aside.
+      const covering = new Set();
+      const sync = () => fab.classList.toggle('is-visible', armed && !covering.size);
+      const arm = () => {
+        clearTimeout(timer);
+        removeEventListener('scroll', arm);
+        armed = true;
+        sync();
+      };
+      const timer = setTimeout(arm, 2000);
+      addEventListener('scroll', arm, { passive: true });
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting && entry.target.isConnected) covering.add(entry.target);
+            else covering.delete(entry.target);
+          }
+          sync();
+        });
+        const watch = () => {
+          io.disconnect();
+          covering.clear();
+          document.querySelectorAll('.hero, .footer__bottom').forEach((el) => io.observe(el));
+        };
+        watch();
+        // The theme editor re-renders a section in place: watch the new hero / footer instead of the replaced one.
+        document.addEventListener('shopify:section:load', watch);
+        document.addEventListener('shopify:section:unload', () => setTimeout(watch));
+      }
+    }
+  </script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.floating_whatsapp.name",
+  "limit": 1,
+  "enabled_on": {
+    "groups": [
+      "footer"
+    ]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "label",
+      "label": "t:sections.floating_whatsapp.settings.label.label",
+      "info": "t:sections.floating_whatsapp.settings.label.info",
+      "default": "t:sections.floating_whatsapp.defaults.label"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_mobile",
+      "label": "t:sections.floating_whatsapp.settings.show_mobile.label",
+      "default": true,
+      "info": "t:sections.floating_whatsapp.settings.show_mobile.info"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_desktop",
+      "label": "t:sections.floating_whatsapp.settings.show_desktop.label",
+      "default": true,
+      "info": "t:sections.floating_whatsapp.settings.show_desktop.info"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.floating_whatsapp.name"
+    }
+  ]
+}
+{% endschema %}

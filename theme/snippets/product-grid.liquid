@@ -1,0 +1,46 @@
+{% doc %}
+  Product grid shared by the collection and search pages: a list of product cards. 2 columns below 1024px, 3 from
+  1024px, 4 from 1280px (Penpot "02 — Collection: Caps"); styles in assets/section-main-collection.css. Card titles
+  are h2 (the page's h1 is the collection or search title). The first `eager_count` cards load eagerly.
+  Load more (component-collection.js) appends the next page's .product-grid__item elements to this list.
+
+  @param {product[]} products - The paginated products (collection.products or search.results; pages and articles in
+    search results are skipped).
+  @param {string} [card_sizes] - The sizes attribute for card images. Defaults to the grid's column widths.
+  @param {number} [eager_count] - How many cards load eagerly (the first row). Defaults to 4; pass 0 on page 2+.
+  @param {boolean} [quick_view] - Cards show the Quick view button (the page loads component-quick-view.js).
+
+  @example
+  {% render 'product-grid', products: collection.products, eager_count: 4 %}
+{% enddoc %}
+
+{%- liquid
+  assign grid_sizes = card_sizes | default: '(min-width: 1280px) 302px, (min-width: 1024px) 31vw, 47vw'
+  assign grid_eager = 4
+  if eager_count != nil
+    assign grid_eager = eager_count
+  endif
+-%}
+<ul class="product-grid" role="list" data-product-cards>
+  {%- for product in products -%}
+    {%- liquid
+      if product.object_type == 'page' or product.object_type == 'article'
+        continue
+      endif
+      assign card_loading = 'lazy'
+      assign card_priority = nil
+      if forloop.index <= grid_eager
+        assign card_loading = 'eager'
+      endif
+      comment
+        Only the first card asks for high priority: four "high" photos competed with each other for the LCP slot.
+      endcomment
+      if forloop.first and card_loading == 'eager'
+        assign card_priority = 'high'
+      endif
+    -%}
+    <li class="product-grid__item">
+      {%- render 'product-card', product: product, sizes: grid_sizes, loading: card_loading, priority: card_priority, heading_tag: 'h2', quick_view: quick_view -%}
+    </li>
+  {%- endfor -%}
+</ul>

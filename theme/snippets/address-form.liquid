@@ -1,0 +1,62 @@
+{% doc %}
+  Customer address form, for a new address or to edit an existing one. Governorate is a select filled from the
+  chosen country's provinces (all_country_option_tags carries them as data-provinces), so the value always matches
+  Shopify's list and shipping zones; countries without provinces hide it.
+
+  @param {object} address - customer.new_address, or an existing customer address.
+  @param {string} key - Unique suffix for ids ('new' or the address id).
+  @param {string} submit_label - The submit button text.
+
+  @example
+  {% render 'address-form', address: customer.new_address, key: 'new', submit_label: 'Add address' %}
+{% enddoc %}
+{%- form 'customer_address', address, novalidate: 'novalidate', class: 'address-form', data-address-form: '' -%}
+  {%- assign err = 'AddressErrors-' | append: key -%}
+  {%- if form.errors -%}
+    <div class="form-message form-message--error" role="alert" id="{{ err }}" tabindex="-1" autofocus>
+      {%- render 'icon', name: 'alert-circle' -%}
+      <div>{{ form.errors | default_errors }}</div>
+    </div>
+  {%- endif -%}
+
+  {%- liquid
+    assign fields = 'first_name,last_name,company,address1,address2,city' | split: ','
+    assign completes = 'given-name,family-name,organization,address-line1,address-line2,address-level2' | split: ','
+    assign labels = 'customer.form.first_name,customer.form.last_name,customer.addresses.company,customer.addresses.address1,customer.addresses.address2,customer.addresses.city' | split: ','
+  -%}
+  {%- for field in fields -%}
+    {%- assign i = forloop.index0 -%}
+    <label for="Address-{{ field }}-{{ key }}">{{ labels[i] | t }}</label>
+    <input
+      id="Address-{{ field }}-{{ key }}"
+      type="text"
+      name="address[{{ field }}]"
+      value="{{ form[field] | escape }}"
+      autocomplete="{{ completes[i] }}"
+      {% if form.errors %}aria-describedby="{{ err }}"{% if form.errors contains field %} aria-invalid="true"{% endif %}{% endif %}
+    >
+  {%- endfor -%}
+
+  <label for="Address-country-{{ key }}">{{ 'customer.addresses.country' | t }}</label>
+  <select id="Address-country-{{ key }}" name="address[country]" autocomplete="country-name" data-address-country data-default="{{ form.country | escape }}">
+    {{ all_country_option_tags }}
+  </select>
+
+  <div data-address-province-field>
+    <label for="Address-province-{{ key }}">{{ 'customer.addresses.province' | t }}</label>
+    <select id="Address-province-{{ key }}" name="address[province]" autocomplete="address-level1" data-address-province data-default="{{ form.province | escape }}"></select>
+  </div>
+
+  <label for="Address-zip-{{ key }}">{{ 'customer.addresses.zip' | t }}</label>
+  <input id="Address-zip-{{ key }}" type="text" name="address[zip]" value="{{ form.zip | escape }}" autocomplete="postal-code">
+
+  <label for="Address-phone-{{ key }}">{{ 'customer.addresses.phone' | t }}</label>
+  <input id="Address-phone-{{ key }}" type="tel" name="address[phone]" value="{{ form.phone | escape }}" autocomplete="tel">
+
+  <label for="Address-default-{{ key }}">
+    <input id="Address-default-{{ key }}" type="checkbox" name="address[default]" value="1"{% if form.set_as_default_checkbox contains 'checked' or address == customer.default_address %} checked{% endif %}>
+    {{ 'customer.addresses.set_default' | t }}
+  </label>
+
+  <button type="submit">{{ submit_label }}</button>
+{%- endform -%}

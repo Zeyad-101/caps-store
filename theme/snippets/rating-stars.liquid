@@ -1,0 +1,23 @@
+{% doc %}
+  Five stars filled to the rating (partial fill by width), with a visually hidden "Rated 4.8 out of 5".
+
+  @param {number} rating - The rating, e.g. 4.8.
+  @param {number} [max] - The scale maximum. Defaults to 5.
+
+  @example
+  {% render 'rating-stars', rating: product.metafields.reviews.rating.value.rating, max: 5 %}
+{% enddoc %}
+
+{%- liquid
+  assign star_max = max | default: 5
+  assign star_fill = rating | times: 100.0 | divided_by: star_max | at_most: 100 | at_least: 0
+-%}
+<span class="rating-stars" style="--fill: {{ star_fill }}%;">
+  <span class="visually-hidden">{{ 'products.product.rated' | t: rating: rating, max: star_max }}</span>
+  <span class="rating-stars__row" aria-hidden="true">
+    {%- for i in (1..5) -%}{% render 'icon', name: 'star' %}{%- endfor -%}
+  </span>
+  <span class="rating-stars__row rating-stars__row--fill" aria-hidden="true">
+    {%- for i in (1..5) -%}{% render 'icon', name: 'star' %}{%- endfor -%}
+  </span>
+</span>

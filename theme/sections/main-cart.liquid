@@ -1,0 +1,100 @@
+{%- comment -%}
+  Cart page (/cart): the no-JavaScript fallback for the cart drawer, in the same tokens. Lines (image, title, variant,
+  price, quantity, remove), the order note, subtotal, the Cash on Delivery note and Checkout. Empty: a message, a link
+  and 4 best sellers (setting). Styles: assets/section-account.css.
+{%- endcomment -%}
+{{ 'section-account.css' | asset_url | stylesheet_tag }}
+
+<div class="cart-page container">
+  <h1 class="cart-page__title text-h2 visually-hidden">{{ 'cart.title' | t }}</h1>
+
+  {%- if cart.item_count == 0 -%}
+    <div class="collection-empty cart-page__empty">
+      <p class="utility-page__text">{{ 'cart.empty' | t }}</p>
+      <a class="page-btn" href="{{ routes.all_products_collection_url }}">{{ 'cart.continue_shopping' | t }}</a>
+    </div>
+    {%- assign suggest = section.settings.collection -%}
+    {%- if suggest != blank and suggest.products.size > 0 -%}
+      {{ 'section-product-rows.css' | asset_url | stylesheet_tag }}
+      <div class="product-rows">
+        <h2 class="product-rows__heading text-h2">{{ section.settings.heading | escape }}</h2>
+        <ul class="product-rows__list" role="list" data-product-cards>
+          {%- for p in suggest.products limit: 4 -%}
+            <li>{% render 'product-card', product: p, sizes: '(min-width: 1024px) 25vw, 44vw' %}</li>
+          {%- endfor -%}
+        </ul>
+      </div>
+      <script src="{{ 'component-product-form.js' | asset_url }}" type="module" defer></script>
+    {%- endif -%}
+  {%- else -%}
+    {%- form 'cart', cart, class: 'cart-page__form' -%}
+      <ul class="cart-page__lines" role="list">
+        {%- for item in cart.items -%}
+          <li class="cart-page__line">
+            <a class="cart-page__image" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
+              {%- if item.image != blank -%}
+                {{- item.image | image_url: width: 192 | image_tag: loading: 'lazy', alt: '', width: 96, height: 120 -}}
+              {%- endif -%}
+            </a>
+            <div class="cart-page__info">
+              <a class="cart-page__name" href="{{ item.url }}">{{ item.product.title | escape }}</a>
+              {%- unless item.product.has_only_default_variant -%}
+                <span class="cart-page__variant">{{ item.variant.title | escape }}</span>
+              {%- endunless -%}
+              {%- for discount in item.line_level_discount_allocations -%}
+                <span class="cart-page__discount">{% render 'icon', name: 'tag' %}{{ discount.discount_application.title | escape }}</span>
+              {%- endfor -%}
+              <div class="cart-page__row">
+                <label class="visually-hidden" for="Quantity-{{ item.index }}">{{ 'cart.quantity_for' | t: title: item.product.title }}</label>
+                <input class="cart-page__qty" id="Quantity-{{ item.index }}" type="number" name="updates[]" value="{{ item.quantity }}" min="0" inputmode="numeric">
+                <a class="cart-page__remove" href="{{ item.url_to_remove }}" aria-label="{{ 'cart.remove_item' | t: title: item.product.title }}">{{ 'cart.remove' | t }}</a>
+              </div>
+            </div>
+            <div class="cart-page__price">
+              {%- if item.original_line_price > item.final_line_price -%}
+                <s><span class="visually-hidden">{{ 'price.regular' | t }} </span>{{ item.original_line_price | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code }}</s>
+              {%- endif -%}
+              <strong>{{ item.final_line_price | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code }}</strong>
+            </div>
+          </li>
+        {%- endfor -%}
+      </ul>
+
+      <div class="cart-page__summary">
+        <div class="field">
+          <label class="field__label" for="CartNote">{{ 'cart.drawer.note_label' | t }}</label>
+          <textarea class="field__input field__input--area" id="CartNote" name="note" rows="3" placeholder="{{ 'cart.drawer.note_placeholder' | t }}">{{ cart.note }}</textarea>
+        </div>
+        {%- for discount in cart.cart_level_discount_applications -%}
+          <p class="cart-page__total-row"><span>{{ discount.title | escape }}</span><span>−{{ discount.total_allocated_amount | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code }}</span></p>
+        {%- endfor -%}
+        <p class="cart-page__total-row cart-page__subtotal"><span>{{ 'cart.subtotal' | t }}</span><strong>{{ cart.total_price | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code }}</strong></p>
+        <p class="cart-page__cod">{% render 'icon', name: 'banknote' %}{{ 'cart.cod_note' | t }}</p>
+        <div class="cart-page__actions">
+          <button type="submit" name="update" class="page-btn page-btn--outline">{{ 'cart.update' | t }}</button>
+          <button type="submit" name="checkout" class="page-btn">{{ 'cart.checkout' | t }}</button>
+        </div>
+      </div>
+    {%- endform -%}
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.main_cart.name",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:sections.main_cart.settings.heading.label",
+      "default": "t:sections.main_cart.defaults.heading"
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "t:sections.main_cart.settings.collection.label",
+      "info": "t:sections.main_cart.settings.collection.info"
+    }
+  ]
+}
+{% endschema %}

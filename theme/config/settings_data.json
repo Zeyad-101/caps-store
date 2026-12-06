@@ -1,0 +1,34 @@
+{
+  "current": "Default",
+  "presets": {
+    "Default": {
+      "color_ink": "#000000",
+      "color_paper": "#FFFFFF",
+      "color_volt": "#00FF00",
+      "color_carbon": "#0D0D0D",
+      "color_concrete": "#757575",
+      "color_fog": "#E6E6E6",
+      "use_shopify_fonts": false,
+      "heading_font": "archivo_n9",
+      "body_font": "outfit_n4",
+      "free_shipping_threshold": 1500,
+      "whatsapp_message": "Hi, I'm interested in [product]",
+      "enable_wishlist": true,
+      "enable_predictive_search": true,
+      "enable_floating_whatsapp": true,
+      "enable_logo_animation": true,
+      "bundle_discount_percent": 35,
+      "cart_cross_sell_collection": "accessories",
+      "cart_cross_sell_count": 3,
+      "cart_show_complete_look": true,
+      "cart_show_note": true,
+      "cart_gift_wrap_product": "gift-wrap",
+      "cart_empty_button_1_label": "Shop caps",
+      "cart_empty_button_1_link": "/collections/caps",
+      "cart_empty_button_2_label": "Shop accessories",
+      "cart_empty_button_2_link": "/collections/accessories",
+      "cart_empty_collection": "best-sellers",
+      "search_popular_collection": "best-sellers"
+    }
+  }
+}

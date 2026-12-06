@@ -1,0 +1,219 @@
+{%- comment -%}
+  Feature strip (Penpot HP/04): a white strip flush under the hero with up to four promises (icon, label-style
+  title, two-line grey text). Columns = rendered blocks on desktop, 2 x 2 on tablets, a swipeable card row with
+  position dots on phones (component-feature-strip.js, loaded for 2+ items, moves the active dot and drops the
+  list's tab stop while the row does not scroll). [threshold] in a title or text becomes the cart's free-shipping
+  amount without ".00" (Theme settings → Cart). A block with no title and no text renders nothing; with nothing to
+  render the section is empty on the storefront and shows a 4-column placeholder in the theme editor.
+{%- endcomment -%}
+
+{%- liquid
+  assign threshold_money = settings.free_shipping_threshold | times: 100 | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code
+  assign feature_count = 0
+  for block in section.blocks
+    if block.settings.title != blank or block.settings.text != blank
+      assign feature_count = feature_count | plus: 1
+    endif
+  endfor
+  assign tablet_columns = feature_count | at_most: 2
+-%}
+
+{%- if feature_count > 0 -%}
+  {{ 'section-feature-strip.css' | asset_url | stylesheet_tag }}
+
+  <feature-strip-dots class="feature-strip section-rhythm" data-rhythm="light" style="--feature-count: {{ feature_count }}; --feature-count-tablet: {{ tablet_columns }}; --section-pt: {{ section.settings.padding_top }}px; --section-pb: {{ section.settings.padding_bottom }}px;">
+    <ul class="feature-strip__list" role="list"{% if feature_count > 1 %} tabindex="0"{% endif %} aria-label="{{ 'sections.feature_strip.label' | t }}">
+      {%- for block in section.blocks -%}
+        {%- if block.settings.title == blank and block.settings.text == blank -%}
+          {%- continue -%}
+        {%- endif -%}
+        <li class="feature-strip__item" {{ block.shopify_attributes }}>
+          <span class="feature-strip__icon">{% render 'icon', name: block.settings.icon %}</span>
+          <div class="feature-strip__body">
+            {%- if block.settings.title != blank -%}
+              <p class="feature-strip__title">{{ block.settings.title | escape | replace: '[threshold]', threshold_money }}</p>
+            {%- endif -%}
+            {%- if block.settings.text != blank -%}
+              <p class="feature-strip__text">{{ block.settings.text | escape | replace: '[threshold]', threshold_money }}</p>
+            {%- endif -%}
+          </div>
+        </li>
+      {%- endfor -%}
+    </ul>
+
+    {%- if feature_count > 1 -%}
+      <div class="feature-strip__dots" aria-hidden="true">
+        {%- for i in (1..feature_count) -%}
+          <span class="feature-strip__dot{% if forloop.first %} is-active{% endif %}"></span>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+  </feature-strip-dots>
+
+  {%- if feature_count > 1 -%}
+    <script src="{{ 'component-feature-strip.js' | asset_url }}" type="module" defer></script>
+  {%- endif -%}
+{%- elsif request.design_mode -%}
+  {{ 'section-feature-strip.css' | asset_url | stylesheet_tag }}
+
+  <div class="feature-strip section-rhythm" data-rhythm="light" style="--feature-count: 4; --feature-count-tablet: 2; --section-pt: {{ section.settings.padding_top }}px; --section-pb: {{ section.settings.padding_bottom }}px;">
+    <ul class="feature-strip__list" role="list" aria-hidden="true">
+      {%- for i in (1..4) -%}
+        <li class="feature-strip__item feature-strip__item--placeholder">
+          <span class="feature-strip__icon">{% render 'icon', name: 'star' %}</span>
+          <div class="feature-strip__body">
+            <span class="feature-strip__bar"></span>
+            <span class="feature-strip__bar feature-strip__bar--long"></span>
+          </div>
+        </li>
+      {%- endfor -%}
+    </ul>
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.feature_strip.name",
+  "tag": "section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "t:sections.spacing.header"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 8,
+      "unit": "t:sections.spacing.unit",
+      "label": "t:sections.spacing.padding_top",
+      "info": "t:sections.spacing.padding_top_info",
+      "default": 48
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 8,
+      "unit": "t:sections.spacing.unit",
+      "label": "t:sections.spacing.padding_bottom",
+      "info": "t:sections.spacing.padding_bottom_info",
+      "default": 48
+    }
+  ],
+  "disabled_on": {
+    "groups": [
+      "header",
+      "footer"
+    ]
+  },
+  "max_blocks": 4,
+  "blocks": [
+    {
+      "type": "feature",
+      "name": "t:sections.feature_strip.blocks.feature.name",
+      "settings": [
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "t:sections.feature_strip.blocks.feature.settings.icon.label",
+          "default": "award",
+          "options": [
+            {
+              "value": "award",
+              "label": "t:sections.feature_strip.blocks.feature.settings.icon.options.award"
+            },
+            {
+              "value": "banknote",
+              "label": "t:sections.feature_strip.blocks.feature.settings.icon.options.banknote"
+            },
+            {
+              "value": "truck",
+              "label": "t:sections.feature_strip.blocks.feature.settings.icon.options.truck"
+            },
+            {
+              "value": "undo-2",
+              "label": "t:sections.feature_strip.blocks.feature.settings.icon.options.undo_2"
+            },
+            {
+              "value": "shield-check",
+              "label": "t:sections.feature_strip.blocks.feature.settings.icon.options.shield_check"
+            },
+            {
+              "value": "package",
+              "label": "t:sections.feature_strip.blocks.feature.settings.icon.options.package"
+            },
+            {
+              "value": "clock",
+              "label": "t:sections.feature_strip.blocks.feature.settings.icon.options.clock"
+            },
+            {
+              "value": "star",
+              "label": "t:sections.feature_strip.blocks.feature.settings.icon.options.star"
+            },
+            {
+              "value": "tag",
+              "label": "t:sections.feature_strip.blocks.feature.settings.icon.options.tag"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "t:sections.feature_strip.blocks.feature.settings.title.label",
+          "info": "t:sections.feature_strip.blocks.feature.settings.title.info",
+          "default": "t:sections.feature_strip.defaults.quality_title"
+        },
+        {
+          "type": "textarea",
+          "id": "text",
+          "label": "t:sections.feature_strip.blocks.feature.settings.text.label",
+          "info": "t:sections.feature_strip.blocks.feature.settings.text.info",
+          "default": "t:sections.feature_strip.defaults.quality_text"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.feature_strip.name",
+      "blocks": [
+        {
+          "type": "feature",
+          "settings": {
+            "icon": "award",
+            "title": "t:sections.feature_strip.defaults.quality_title",
+            "text": "t:sections.feature_strip.defaults.quality_text"
+          }
+        },
+        {
+          "type": "feature",
+          "settings": {
+            "icon": "banknote",
+            "title": "t:sections.feature_strip.defaults.cash_title",
+            "text": "t:sections.feature_strip.defaults.cash_text"
+          }
+        },
+        {
+          "type": "feature",
+          "settings": {
+            "icon": "truck",
+            "title": "t:sections.feature_strip.defaults.shipping_title",
+            "text": "t:sections.feature_strip.defaults.shipping_text"
+          }
+        },
+        {
+          "type": "feature",
+          "settings": {
+            "icon": "shield-check",
+            "title": "t:sections.feature_strip.defaults.returns_title",
+            "text": "t:sections.feature_strip.defaults.returns_text"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

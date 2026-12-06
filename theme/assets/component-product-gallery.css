@@ -1,0 +1,313 @@
+/*
+ * Product gallery (Penpot PDP / 01): a scroll-snap strip with one media item per view; thumbs column on the left from
+ * 1024px; counter bottom-left, arrows bottom-right, dots under the strip on phones; full-screen lightbox.
+ */
+
+.product-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+
+  @media (min-width: 1024px) {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+}
+
+.product-gallery__thumbs {
+  display: none;
+
+  @media (min-width: 1024px) {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-block-size: calc(100dvh - 140px);
+    margin: 0;
+    padding: 2px;
+    overflow-y: auto;
+    list-style: none;
+    scrollbar-width: none;
+  }
+
+  & li[hidden] {
+    display: none;
+  }
+}
+
+.product-gallery__thumb {
+  position: relative;
+  display: block;
+  inline-size: 84px;
+  aspect-ratio: var(--product-media-ratio, 4 / 5);
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--color-fog);
+  cursor: pointer;
+
+  &[aria-current='true'] {
+    border-color: var(--color-ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.product-gallery__thumb-image {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.product-gallery__thumb-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-paper);
+  background: rgb(0 0 0 / 0.4);
+
+  & svg {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+}
+
+.product-gallery__viewer {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--color-fog);
+
+  @media (max-width: 1023px) {
+    margin-inline: calc(-1 * var(--container-gutter));
+    border-radius: 0;
+  }
+}
+
+.product-gallery__track {
+  position: relative;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.product-gallery__slide {
+  position: relative;
+  flex: 0 0 100%;
+  aspect-ratio: var(--product-media-ratio, 4 / 5);
+  scroll-snap-align: start;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.product-gallery__zoom-area,
+.product-gallery__external {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: inset var(--focus-ring);
+  }
+}
+
+.product-gallery__external {
+  position: relative;
+  cursor: pointer;
+}
+
+.product-gallery__image,
+.product-gallery__video,
+.product-gallery__iframe,
+.product-gallery__placeholder {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  border: 0;
+}
+
+.product-gallery__placeholder {
+  aspect-ratio: var(--product-media-ratio, 4 / 5);
+  fill: var(--color-concrete);
+}
+
+.product-gallery__video {
+  object-fit: contain;
+  background: var(--color-ink);
+}
+
+.product-gallery__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+
+  & svg {
+    inline-size: 56px;
+    block-size: 56px;
+    padding: 16px;
+    border-radius: 50%;
+    color: var(--color-ink);
+    background: var(--color-paper);
+  }
+}
+
+.product-gallery__counter {
+  position: absolute;
+  inset-block-end: 16px;
+  inset-inline-start: 16px;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-paper);
+  background: rgb(0 0 0 / 0.55);
+  pointer-events: none;
+
+  @media (max-width: 1023px) {
+    display: none;
+  }
+}
+
+.product-gallery__arrows {
+  position: absolute;
+  inset-block-end: 16px;
+  inset-inline-end: 16px;
+  display: none;
+  gap: 12px;
+
+  @media (min-width: 1024px) {
+    display: flex;
+  }
+}
+
+.product-gallery__arrow {
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 48px;
+  padding: 0;
+  border: 1px solid var(--color-ink);
+  border-radius: 50%;
+  color: var(--color-ink);
+  background: rgb(255 255 255 / 0.7);
+  cursor: pointer;
+
+  & svg {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+/* Same dot style as the home video row: 10px rings, the active one a 28px pill. */
+.product-gallery__dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding-block: 12px 0;
+  background: var(--color-paper);
+
+  @media (min-width: 1024px) {
+    display: none;
+  }
+}
+
+.product-gallery__dot {
+  inline-size: 10px;
+  block-size: 10px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: var(--radius-pill);
+
+  &.is-active {
+    inline-size: 28px;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+/* ---------- Lightbox ---------- */
+
+.product-lightbox {
+  inline-size: 100vw;
+  max-inline-size: none;
+  block-size: 100dvh;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--color-paper);
+
+  &::backdrop {
+    background: var(--color-paper);
+  }
+}
+
+.product-lightbox__scroller {
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.product-lightbox__image {
+  display: block;
+  inline-size: max(100%, 1200px);
+  max-inline-size: none;
+  block-size: auto;
+
+  @media (max-width: 1023px) {
+    inline-size: 100%;
+  }
+}
+
+.product-lightbox__close {
+  position: fixed;
+  inset-block-start: 16px;
+  inset-inline-end: 16px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 48px;
+  padding: 0;
+  border: 1px solid var(--color-fog);
+  border-radius: 50%;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+  }
+}

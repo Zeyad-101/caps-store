@@ -1,0 +1,141 @@
+{%- comment -%}
+  Notify me pop-up (client request 2026-12-03), in the footer group so it works on every page. A centred modal
+  <dialog> opens a few seconds after a page loads on every new visit; closing it or signing up shuts it for the rest
+  of that visit. The hero's "Notify me of new drops" pill (sections/hero.liquid, data-notify-open) reopens it. Signups are Shopify
+  customers with email marketing on, tagged with the "Customer tag" setting, the
+  phone as an extra tag phone-<digits> (snippets/newsletter-form.liquid, phone: true). Behaviour: assets/component-notify-popup.js
+  (+ notify-popup-core.js); styles: assets/section-notify-popup.css. Without JavaScript nothing shows.
+{%- endcomment -%}
+
+{%- liquid
+  assign note = section.settings.note
+  if note == blank and shop.privacy_policy != blank
+    assign privacy_text = 'footer.privacy_policy' | t
+    capture privacy_link
+      echo '<a href="' | append: shop.privacy_policy.url | append: '">' | append: privacy_text | append: '</a>'
+    endcapture
+    assign note = 'footer.newsletter_note_html' | t: link: privacy_link
+  endif
+  assign tags = section.settings.tag | strip | default: 'notify-new-collections'
+  assign dialog_id = 'NotifyPopup-' | append: section.id
+  assign title_id = 'NotifyPopupTitle-' | append: section.id
+-%}
+
+{%- if section.settings.enabled -%}
+  {{ 'section-notify-popup.css' | asset_url | stylesheet_tag }}
+
+  <notify-popup
+    data-delay="{{ section.settings.delay }}"
+    data-mobile="{{ section.settings.show_on_mobile }}"
+    data-form-module="{{ 'component-newsletter.js' | asset_url }}"
+    {{ section.shopify_attributes }}
+  >
+    <div class="notify-popup-dim" data-notify-dim hidden></div>
+    <dialog class="notify-popup" id="{{ dialog_id }}" aria-labelledby="{{ title_id }}" aria-modal="true" tabindex="-1">
+      <div class="notify-popup__card{% if section.settings.image != blank %} notify-popup__card--media{% endif %}">
+        {%- if section.settings.image != blank -%}
+          <div class="notify-popup__media">
+            {{- section.settings.image | image_url: width: 760 | image_tag: loading: 'lazy', widths: '380,570,760', sizes: '(min-width: 750px) 300px, 1px', alt: '', class: 'notify-popup__image' -}}
+          </div>
+        {%- endif -%}
+        <div class="notify-popup__body">
+          <button type="button" class="notify-popup__close" data-notify-close aria-label="{{ 'notify_popup.close' | t }}">
+            {%- render 'icon', name: 'x' -%}
+          </button>
+          {%- if section.settings.eyebrow != blank -%}
+            <p class="notify-popup__eyebrow text-label">
+              {%- render 'icon', name: 'bell' -%}
+              <span>{{ section.settings.eyebrow | escape }}</span>
+            </p>
+          {%- endif -%}
+          <h2 class="notify-popup__heading" id="{{ title_id }}">
+            {%- if section.settings.heading != blank -%}{{ section.settings.heading | escape }}{%- else -%}{{ 'notify_popup.heading' | t }}{%- endif -%}
+          </h2>
+          {%- if section.settings.text != blank -%}
+            <p class="notify-popup__text">{{ section.settings.text | escape }}</p>
+          {%- endif -%}
+          {%- render 'newsletter-form', section_id: section.id, note: note, tags: tags, phone: true -%}
+        </div>
+      </div>
+    </dialog>
+
+  </notify-popup>
+  <script type="module" src="{{ 'component-notify-popup.js' | asset_url }}"></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.notify_popup.name",
+  "tag": "section",
+  "class": "section-notify-popup",
+  "limit": 1,
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "enabled",
+      "default": true,
+      "label": "t:sections.notify_popup.settings.enabled.label",
+      "info": "t:sections.notify_popup.settings.enabled.info"
+    },
+    {
+      "type": "range",
+      "id": "delay",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "t:sections.notify_popup.settings.delay.unit",
+      "default": 5,
+      "label": "t:sections.notify_popup.settings.delay.label"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_on_mobile",
+      "default": true,
+      "label": "t:sections.notify_popup.settings.show_on_mobile.label",
+      "info": "t:sections.notify_popup.settings.show_on_mobile.info"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "t:sections.notify_popup.settings.image.label",
+      "info": "t:sections.notify_popup.settings.image.info"
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "default": "t:sections.notify_signup.defaults.eyebrow",
+      "label": "t:sections.notify_signup.settings.eyebrow.label"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "default": "t:sections.notify_signup.defaults.heading",
+      "label": "t:sections.notify_signup.settings.heading.label"
+    },
+    {
+      "type": "textarea",
+      "id": "text",
+      "default": "t:sections.notify_signup.defaults.text",
+      "label": "t:sections.notify_signup.settings.text.label"
+    },
+    {
+      "type": "richtext",
+      "id": "note",
+      "label": "t:sections.notify_signup.settings.note.label",
+      "info": "t:sections.notify_signup.settings.note.info"
+    },
+    {
+      "type": "text",
+      "id": "tag",
+      "default": "t:sections.notify_signup.defaults.tag",
+      "label": "t:sections.notify_signup.settings.tag.label",
+      "info": "t:sections.notify_signup.settings.tag.info"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.notify_popup.name"
+    }
+  ]
+}
+{% endschema %}

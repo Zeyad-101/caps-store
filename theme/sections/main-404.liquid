@@ -1,0 +1,54 @@
+{%- comment -%}
+  404 page: a big Archivo "404", a line of text, a search form, a "Back to home" button and 4 products from a picked
+  collection (default Best Sellers). Styles: assets/section-account.css (shared by the utility pages).
+{%- endcomment -%}
+{{ 'section-account.css' | asset_url | stylesheet_tag }}
+
+<div class="utility-page container">
+  <p class="utility-page__code" aria-hidden="true">404</p>
+  <h1 class="utility-page__title text-h2">{{ 'general.404.title' | t }}</h1>
+  <p class="utility-page__text">{{ 'general.404.text' | t }}</p>
+  <search class="utility-page__search">
+    <form action="{{ routes.search_url }}" method="get" role="search">
+      <label class="visually-hidden" for="NotFoundSearch">{{ 'general.search.label' | t }}</label>
+      <input id="NotFoundSearch" type="search" name="q" placeholder="{{ 'general.search.label' | t }}">
+      <input type="hidden" name="type" value="product">
+      <button type="submit" aria-label="{{ 'general.search.submit' | t }}">{% render 'icon', name: 'search' %}</button>
+    </form>
+  </search>
+  <a class="page-btn utility-page__home" href="{{ routes.root_url }}">{{ 'general.404.cta' | t }}</a>
+</div>
+
+{%- assign suggest = section.settings.collection -%}
+{%- if suggest != blank and suggest.products.size > 0 -%}
+  {{ 'section-product-rows.css' | asset_url | stylesheet_tag }}
+  <div class="product-rows container">
+    <h2 class="product-rows__heading text-h2">{{ section.settings.heading | escape }}</h2>
+    <ul class="product-rows__list" role="list" data-product-cards>
+      {%- for p in suggest.products limit: 4 -%}
+        <li>{% render 'product-card', product: p, sizes: '(min-width: 1024px) 25vw, 44vw' %}</li>
+      {%- endfor -%}
+    </ul>
+  </div>
+  <script src="{{ 'component-product-form.js' | asset_url }}" type="module" defer></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.main_404.name",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:sections.main_404.settings.heading.label",
+      "default": "t:sections.main_404.defaults.heading"
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "t:sections.main_404.settings.collection.label",
+      "info": "t:sections.main_404.settings.collection.info"
+    }
+  ]
+}
+{% endschema %}

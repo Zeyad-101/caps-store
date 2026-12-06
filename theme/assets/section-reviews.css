@@ -1,0 +1,480 @@
+/*
+ * Reviews (Penpot HP/07). Ink section. Header: eyebrow and heading; below 1024px the summary (average beside stars and
+ * count) and the inverse button follow on their own rows, from 1024px they sit on the right. Track: a scroll-snap row
+ * as wide as the section, its padding lining the first card up with the container: 300px cards (12 gap) below 1024,
+ * 410px (24 gap) above, so 3 cards and a 58px peek fill 1440. From 1024px the arrows sit at the header's bottom right,
+ * over the track; below it the dots follow the track. Volt only as the check circle and the button's hover fill.
+ */
+
+.reviews {
+  --reviews-card: 300px;
+  --reviews-gap: 12px;
+  --reviews-muted: rgb(255 255 255 / 0.7);
+  --reviews-line: rgb(255 255 255 / 0.3);
+
+  display: block;
+  color: var(--color-paper);
+  background: var(--color-ink);
+  /* Block padding: .section-rhythm (base.css), from the section's spacing settings. */
+
+  @media (min-width: 1024px) {
+    --reviews-card: 410px;
+    --reviews-gap: 24px;
+  }
+}
+
+/* ---------- Header ---------- */
+
+.reviews__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 24px;
+  margin-block-end: 32px;
+
+  @media (min-width: 1024px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: start;
+    column-gap: 48px;
+    margin-block-end: 48px;
+  }
+}
+
+.reviews__titles {
+  min-width: 0;
+
+  @media (min-width: 1024px) {
+    grid-row: 1 / 3;
+  }
+}
+
+.reviews__eyebrow {
+  margin: 0 0 8px;
+  color: rgb(255 255 255 / 0.55);
+
+  @media (min-width: 1024px) {
+    margin-block-end: 12px;
+  }
+}
+
+.reviews__heading {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.reviews__aside {
+  display: grid;
+  justify-items: start;
+  row-gap: 24px;
+
+  @media (min-width: 1024px) {
+    display: flex;
+    align-items: flex-start;
+    column-gap: 40px;
+  }
+}
+
+.reviews__summary {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+
+  @media (min-width: 1024px) {
+    align-items: flex-start;
+    gap: 28px;
+  }
+}
+
+.reviews__average {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 72px;
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 1;
+
+  @media (min-width: 1024px) {
+    font-size: 120px;
+  }
+}
+
+.reviews__totals {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+
+  @media (min-width: 1024px) {
+    gap: 8px;
+    padding-block-start: 16px;
+  }
+}
+
+.reviews__count {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3333;
+  color: var(--reviews-muted);
+
+  @media (min-width: 1024px) {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.4286;
+  }
+}
+
+/* Inverse button (dark sections): a white pill whose Volt hover fill is a layer faded in on opacity; the ink label
+   stays. */
+.reviews__button {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 56px;
+  padding-inline: 32px;
+  border-radius: var(--radius-pill);
+  color: var(--color-ink);
+  text-align: center;
+  text-decoration: none;
+  background: var(--color-paper);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--color-volt);
+    opacity: 0;
+  }
+
+  &:focus-visible::before {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    &:hover::before {
+      opacity: 1;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    min-block-size: 44px;
+    margin-block-start: 24px;
+    padding-inline: 24px;
+    font-size: 13px;
+    letter-spacing: 0.086em;
+  }
+}
+
+/* ---------- Stars: one element, a repeating star mask over a fill that stops at the rating ---------- */
+
+.review-stars {
+  --star: 16px;
+  --star-step: calc(var(--star) + 2px);
+  --star-on: var(--color-ink);
+  --star-off: color-mix(in srgb, var(--color-ink) 20%, transparent);
+
+  display: inline-block;
+  flex: none;
+  inline-size: calc(5 * var(--star-step) - 2px);
+  block-size: var(--star);
+  background: linear-gradient(90deg, var(--star-on) calc(var(--rating, 0) * var(--star-step)), var(--star-off) 0);
+  forced-color-adjust: none;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 1.65 22.5 20'%3E%3Cpath d='M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z'/%3E%3C/svg%3E") 0 0 / var(--star-step) var(--star) repeat-x;
+}
+
+.reviews__stars {
+  --star-on: var(--color-paper);
+  --star-off: var(--reviews-line);
+}
+
+/* ---------- Track ---------- */
+
+/* [role='list'] outranks base.css's ul[role='list'] reset. The inline padding lines the first card up with the
+   container (the same max() as .container's width); the 4px block padding, offset by a negative margin, keeps focus
+   rings inside the scroll box. */
+.reviews__track[role='list'] {
+  --reviews-inset: max(var(--container-gutter), (100% - var(--container-max)) / 2);
+
+  display: flex;
+  align-items: flex-start;
+  gap: var(--reviews-gap);
+  margin-block: -4px;
+  padding: 4px var(--reviews-inset);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--reviews-inset);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ---------- Card ---------- */
+
+.review-card {
+  display: flex;
+  flex: 0 0 var(--reviews-card);
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px;
+  border-radius: var(--radius-card);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  scroll-snap-align: start;
+
+  @media (min-width: 1024px) {
+    padding: 24px;
+  }
+}
+
+.review-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.review-card__date {
+  color: var(--color-concrete);
+}
+
+.review-card__title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+
+  @media (min-width: 1024px) {
+    font-size: 17px;
+  }
+}
+
+.review-card__body {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.review-card__text {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.43;
+  color: color-mix(in srgb, var(--color-ink) 75%, var(--color-paper));
+  overflow-wrap: break-word;
+}
+
+/* Cut at 5 lines only once component-reviews.js runs, since it is what reveals Read more. */
+.reviews:defined .review-card__text:not(.is-open) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+}
+
+.review-card__more {
+  min-block-size: 24px;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  cursor: pointer;
+}
+
+.review-card__author {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--color-fog);
+}
+
+.review-card__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-paper);
+  background: var(--color-ink);
+}
+
+.review-card__name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.review-card__verified {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  color: var(--color-concrete);
+}
+
+.review-card__check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  color: var(--color-ink);
+  background: var(--color-volt);
+  forced-color-adjust: none;
+
+  & .icon {
+    font-size: 10px;
+    stroke-width: 2.5;
+  }
+}
+
+.review-card__product {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 10px;
+  max-inline-size: 100%;
+  padding: 6px 12px 6px 6px;
+  border-radius: var(--radius-control);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3333;
+  color: var(--color-ink);
+  text-decoration: none;
+  background: var(--color-fog);
+
+  @media (hover: hover) {
+    &:hover .review-card__product-name {
+      text-decoration: underline;
+    }
+  }
+}
+
+.review-card__thumb {
+  flex: none;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--color-paper);
+}
+
+.review-card__product-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Dots (below 1024px) and arrows (from 1024px) ---------- */
+
+.reviews__dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-block-start: 24px;
+
+  @media (min-width: 1024px) {
+    display: none;
+  }
+}
+
+.reviews__dot {
+  inline-size: 4px;
+  block-size: 4px;
+  border-radius: 2px;
+  background: var(--reviews-line);
+  forced-color-adjust: none;
+
+  &.is-active {
+    inline-size: 16px;
+    background: var(--color-paper);
+  }
+}
+
+.reviews__arrows {
+  display: none;
+
+  @media (min-width: 1024px) {
+    display: flex;
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+    justify-self: end;
+    gap: 16px;
+  }
+}
+
+.reviews__arrow {
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 48px;
+  padding: 0;
+  border: 1px solid var(--reviews-line);
+  border-radius: var(--radius-pill);
+  color: var(--color-paper);
+  background: transparent;
+
+  & .icon {
+    font-size: 20px;
+  }
+
+  &[aria-disabled='true'] {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  @media (hover: hover) {
+    &:not([aria-disabled='true']):hover {
+      border-color: var(--color-paper);
+      color: var(--color-ink);
+      background: var(--color-paper);
+    }
+  }
+}
+
+/* ---------- Theme editor hint (no reviews and no app data) ---------- */
+
+.reviews__hint {
+  margin-block: 0;
+  font-size: 14px;
+  color: var(--reviews-muted);
+}
+
+/* ---------- Motion (transform / opacity only, never without a no-preference) ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .reviews__track[role='list'] {
+    scroll-behavior: smooth;
+  }
+
+  .reviews__button::before {
+    transition: opacity 200ms ease;
+  }
+}
+
+/* App blocks (e.g. the Judge.me reviews carousel) sit under the header, on the ink background. */
+.reviews__apps {
+  margin-block-start: 24px;
+}

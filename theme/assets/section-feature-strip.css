@@ -1,0 +1,206 @@
+/*
+ * Feature strip (Penpot HP/04). Phone first: the list is a horizontal scroll-snap track of 288 x 88 cards with
+ * position dots under it (component-feature-strip.js moves .is-active; without JS the first dot stays active).
+ * 750px: a 2-column grid (2 x 2 for four blocks), one divider between the columns. 1024px: one column per block
+ * (--feature-count, set by the section), 1px Fog dividers between columns, 4px taller than the item each side.
+ * Nothing animates, so reduced motion needs no override (scroll-behavior stays auto).
+ */
+
+.feature-strip {
+  display: block; /* the root is <feature-strip-dots> */
+  color: var(--color-ink);
+  background: var(--color-paper);
+  /* Block padding: .section-rhythm (base.css), from the section's spacing settings. */
+}
+
+/* ---------- List: phone scroll track → grid ---------- */
+
+/* Two classes: base.css resets ul[role='list'] margin and padding at 0 1 1. */
+.feature-strip .feature-strip__list {
+  display: flex;
+  gap: 12px;
+  padding: 0 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (min-width: 750px) {
+    display: grid;
+    grid-template-columns: repeat(var(--feature-count-tablet, 2), minmax(0, 1fr));
+    gap: 32px;
+    width: min(100% - 2 * var(--container-gutter), var(--container-max));
+    margin-inline: auto;
+    padding: 0;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(var(--feature-count, 4), minmax(0, 1fr));
+    gap: 0;
+  }
+}
+
+/* ---------- Item: phone card → column ---------- */
+
+.feature-strip__item {
+  position: relative;
+  display: flex;
+  flex: 0 0 288px;
+  align-items: flex-start;
+  gap: 14px;
+  min-block-size: 88px;
+  padding: 15px; /* 16px from the outer edge: the 1px border sits inside (Penpot inside stroke) */
+  border: 1px solid var(--color-fog);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  scroll-snap-align: start;
+
+  @media (min-width: 750px) {
+    gap: 20px;
+    min-block-size: 64px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  @media (min-width: 750px) and (max-width: 1023px) {
+    &:nth-child(even)::before {
+      content: '';
+      position: absolute;
+      inset-block: -4px;
+      inset-inline-start: -16px; /* centred in the 32px column gap */
+      inline-size: 1px;
+      background: var(--color-fog);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    padding-inline: 32px;
+
+    &:first-child {
+      padding-inline-start: 0;
+    }
+
+    &:not(:first-child)::before {
+      content: '';
+      position: absolute;
+      inset-block: -4px;
+      inset-inline-start: 0;
+      inline-size: 1px;
+      background: var(--color-fog);
+    }
+  }
+}
+
+.feature-strip__icon {
+  display: flex;
+  font-size: 28px; /* the icon is 1em */
+  line-height: 0;
+
+  @media (min-width: 750px) {
+    font-size: 32px;
+  }
+
+  /* 1.25px at 28 and 32px (Penpot draws these thinner than the UI icons). */
+  .icon {
+    stroke-width: 1.25;
+  }
+
+  .icon > * {
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+.feature-strip__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+
+  @media (min-width: 750px) {
+    gap: 6px;
+  }
+}
+
+.feature-strip__title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1.4545;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+
+  @media (min-width: 750px) {
+    font-size: 12px;
+  }
+}
+
+.feature-strip__text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-concrete);
+
+  @media (min-width: 750px) {
+    font-size: 13px;
+    line-height: 1.5385;
+  }
+}
+
+/* ---------- Phone position dots ---------- */
+
+.feature-strip__dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-block-start: 36px;
+
+  @media (min-width: 750px) {
+    display: none;
+  }
+}
+
+.feature-strip__dot {
+  inline-size: 4px;
+  block-size: 4px;
+  border-radius: 2px;
+  background: var(--color-fog);
+
+  &.is-active {
+    inline-size: 16px;
+    background: var(--color-ink);
+  }
+}
+
+/* ---------- Theme editor placeholder (no blocks) ---------- */
+
+.feature-strip__item--placeholder {
+  .feature-strip__icon {
+    color: var(--color-fog);
+  }
+}
+
+.feature-strip__bar {
+  display: block;
+  inline-size: 60%;
+  block-size: 12px;
+  border-radius: 2px;
+  background: var(--color-fog);
+}
+
+.feature-strip__bar--long {
+  inline-size: 100%;
+  block-size: 36px;
+}

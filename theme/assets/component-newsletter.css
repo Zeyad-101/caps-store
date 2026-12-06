@@ -1,0 +1,192 @@
+/* Footer newsletter field. Penpot HP/09 "Newsletter field": h52 pill, 40px Volt submit circle, one message line.
+   The footer is always dark, so Volt and white are used directly. Border is a real 1px border (never changes
+   size); the error state adds a 1px inset ring to reach 2px. */
+
+.newsletter__form {
+  display: grid;
+  gap: 8px;
+
+  /* Penpot: field 16px under the text on desktop (6px grid gap + 10), 10px on mobile (the gap itself). */
+  @media (min-width: 750px) {
+    margin-block-start: 10px;
+  }
+}
+
+.newsletter__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  block-size: 52px;
+  padding: 5px 5px 5px 21px;
+  border: 1px solid var(--border-dark-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface-hover-dark);
+
+  &:has(.newsletter__input:focus-visible) {
+    border-color: rgb(255 255 255 / 0.4);
+    box-shadow: var(--focus-ring);
+  }
+}
+
+/* Phone (notify signup): the same pill without the submit circle, so the text lines up with the email's. */
+.newsletter__field--plain {
+  padding-inline-end: 21px;
+}
+
+.newsletter__input {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  color: var(--color-paper);
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+
+  &::placeholder {
+    color: rgb(255 255 255 / 0.5);
+    opacity: 1;
+  }
+
+  /* The ring is drawn on the field (it wraps the input), so the global ring is cleared here only. */
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: none;
+  }
+}
+
+.newsletter__submit {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--color-ink);
+  background: var(--color-volt);
+  font-size: 18px;
+  cursor: pointer;
+
+  & .icon {
+    grid-area: 1 / 1;
+    transition: opacity 0.2s ease;
+  }
+
+  & .icon--check,
+  [data-state='success'] & .icon--arrow-right {
+    opacity: 0;
+  }
+
+  [data-state='success'] & .icon--check {
+    opacity: 1;
+  }
+
+  &:hover {
+    background: var(--color-paper);
+  }
+}
+
+/* One line under the field: the legal note while idle, swapped for the error or the confirmation. */
+.newsletter__messages {
+  position: relative;
+  min-block-size: 16px;
+  color: rgb(255 255 255 / 0.6);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3333;
+  letter-spacing: 0.02em;
+}
+
+.newsletter__note {
+  & p {
+    margin: 0;
+  }
+
+  & a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+.newsletter__error,
+.newsletter__success {
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-paper);
+}
+
+.newsletter__error {
+  display: none;
+}
+
+/* The status region stays rendered (never display:none) so screen readers have it in the tree before its
+   text changes and announce the confirmation. Idle, it is visually hidden and empty. */
+.newsletter__success {
+  display: flex;
+}
+
+[data-state]:not([data-state='success']) .newsletter__success {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.newsletter__error {
+  font-weight: 600;
+
+  & .icon {
+    flex: none;
+    font-size: 14px;
+  }
+}
+
+.newsletter__dot {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-volt);
+}
+
+[data-state='error'] {
+  & .newsletter__field {
+    border-color: var(--color-paper);
+    box-shadow: inset 0 0 0 1px var(--color-paper);
+  }
+
+  & .newsletter__field:has(.newsletter__input:focus-visible) {
+    border-color: var(--color-paper);
+    box-shadow: inset 0 0 0 1px var(--color-paper), var(--focus-ring);
+  }
+
+  & .newsletter__error {
+    display: flex;
+  }
+
+  & .newsletter__note {
+    display: none;
+  }
+}
+
+[data-state='success'] {
+  & .newsletter__note {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .newsletter__submit .icon {
+    transition: none;
+  }
+}

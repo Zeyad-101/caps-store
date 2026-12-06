@@ -1,0 +1,48 @@
+{
+  "type": "footer",
+  "name": "t:sections.groups.footer",
+  "sections": {
+    "footer": {
+      "type": "footer",
+      "settings": {
+        "brand_line": "A made-up store, used to show the theme.",
+        "menu_1": "footer-shop",
+        "menu_2": "footer-help",
+        "menu_3": "footer-policies",
+        "newsletter_heading": "JOIN THE DROP LIST",
+        "newsletter_text": "Early access to new drops, restocks and offers. No spam.",
+        "show_instagram": true,
+        "show_whatsapp": true,
+        "cod_message": "Delivery nationwide.",
+        "payment_label": "Pay on delivery",
+        "show_wordmark": true,
+        "newsletter_hide_on_home": false
+      }
+    },
+    "floating-whatsapp": {
+      "type": "floating-whatsapp",
+      "settings": {
+        "label": "Chat with us",
+        "show_desktop": true,
+        "show_mobile": true
+      }
+    },
+    "notify-popup": {
+      "type": "notify-popup",
+      "settings": {
+        "enabled": true,
+        "delay": 5,
+        "show_on_mobile": true,
+        "eyebrow": "New collections",
+        "heading": "Be first to the next drop",
+        "text": "Leave your email and phone and we’ll tell you when a new collection lands.",
+        "tag": "notify-new-collections"
+      }
+    }
+  },
+  "order": [
+    "footer",
+    "floating-whatsapp",
+    "notify-popup"
+  ]
+}

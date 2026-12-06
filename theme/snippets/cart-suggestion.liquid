@@ -1,0 +1,105 @@
+{% doc %}
+  One accessory suggestion card for the cart drawer (spec section 11 item 3): image with a -N% badge, title, the
+  expected price (price minus the cross-sell percent) next to the struck original price, and an Add button.
+  The drawer never fakes the cart price: the real discount comes from Shopify's automatic discount.
+
+  A single-variant, available product adds through <product-form> (assets/component-product-form.js); any other
+  product links to its page. The card carries [data-suggest-card] and [data-product-id] so <cart-drawer> can keep
+  an "Added" state on it after the render that follows the add.
+
+  @param {product} product - The suggested product.
+  @param {number} percent - The cross-sell percent (0 hides the badge and the original price).
+
+  @example
+  {% render 'cart-suggestion', product: product, percent: 35 %}
+{% enddoc %}
+
+{%- liquid
+  assign title = product.title | escape
+  assign price = product.price
+  assign expected = price
+  if percent > 0
+    assign remaining = 100 | minus: percent
+    assign expected = price | times: remaining | divided_by: 100
+  endif
+
+  assign quick_form = false
+  assign shell_tag = 'div'
+  if product.available and product.variants.size == 1
+    assign quick_form = true
+    assign shell_tag = 'product-form'
+  endif
+-%}
+
+<li class="cart-suggest__item">
+  <{{ shell_tag }}
+    class="cart-suggest__card"
+    data-suggest-card
+    data-product-id="{{ product.id }}"
+    {% if quick_form %}data-error="{{ 'products.card.add_error' | t }}"{% endif %}
+  >
+    <div class="cart-suggest__media">
+      <a class="cart-suggest__image-link" href="{{ product.url }}" tabindex="-1" aria-hidden="true">
+        {%- render 'responsive-image',
+          image: product.featured_media,
+          sizes: '132px',
+          widths: '132,264,396',
+          alt: '',
+          class: 'cart-suggest__image'
+        -%}
+      </a>
+      {%- if percent > 0 -%}
+        <span class="cart-suggest__badge" aria-hidden="true">{{ 'products.card.sale_badge' | t: percent: percent }}</span>
+      {%- endif -%}
+    </div>
+
+    <h4 class="cart-suggest__name">
+      <a class="cart-suggest__link" href="{{ product.url }}">{{ title }}</a>
+    </h4>
+
+    <p class="cart-suggest__prices">
+      <span class="cart-suggest__price">
+        {%- if percent > 0 -%}
+          <span class="visually-hidden">{{ 'cart.drawer.expected_price' | t }} </span>
+        {%- endif -%}
+        {{- expected | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code -}}
+      </span>
+      {%- if percent > 0 -%}
+        <s class="cart-suggest__compare">
+          <span class="visually-hidden">{{ 'price.regular' | t }} </span>
+          {{- price | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code -}}
+        </s>
+      {%- endif -%}
+    </p>
+
+    {%- if quick_form -%}
+      <form class="cart-suggest__form" action="{{ routes.cart_add_url }}" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+        <input type="hidden" name="quantity" value="1">
+        <button
+          type="submit"
+          class="cart-suggest__add"
+          data-suggest-add
+          aria-label="{{ 'products.card.quick_add' | t: title: product.title }}"
+        >
+          <span class="cart-suggest__add-idle">{% render 'icon', name: 'plus' %}{{ 'cart.drawer.add' | t }}</span>
+          <span class="cart-suggest__add-done">{% render 'icon', name: 'check' %}{{ 'cart.drawer.added' | t }}</span>
+        </button>
+      </form>
+      <div class="cart-suggest__error" role="alert" data-product-form-error>
+        <p class="product-card__error-body" hidden>
+          {%- render 'icon', name: 'alert-circle' -%}
+          <span data-product-form-error-text></span>
+        </p>
+      </div>
+    {%- else -%}
+      <a
+        class="cart-suggest__add"
+        href="{{ product.url }}"
+        aria-label="{{ 'products.card.choose_options' | t: title: product.title }}"
+      >
+        {{- 'cart.drawer.choose' | t -}}
+      </a>
+    {%- endif -%}
+  </{{ shell_tag }}>
+</li>

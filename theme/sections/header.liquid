@@ -1,0 +1,438 @@
+{%- comment -%}
+  Header: hamburger / links on the left, logo on the centre of the frame, search / wishlist / cart on the right.
+  Mode "overlay" (home + transparent_on_home) only takes effect in CSS when the first section of
+  #MainContent carries data-header-overlay; otherwise it renders exactly like "solid".
+  [data-menu-open] opens the mobile drawer (snippets/menu-drawer.liquid). Hooks for later tasks: [data-search-open] (predictive search),
+  [data-cart-open] (cart drawer), [data-cart-count] and <wishlist-count> badges.
+  A top-level link with children becomes a <mega-menu> disclosure (snippets/mega-menu.liquid); the single
+  .header__dim layer behind it is rendered only when at least one such link exists.
+{%- endcomment -%}
+
+{%- liquid
+  assign brand_name = settings.copyright_name | default: shop.name
+  assign header_mode = 'solid'
+  if section.settings.transparent_on_home and template.name == 'index'
+    assign header_mode = 'overlay'
+  endif
+
+  assign highlight_link = section.settings.highlight_link
+  assign highlight_title = section.settings.highlight_link_title | strip | downcase
+  capture cart_total
+    render 'cart-count'
+  endcapture
+  assign cart_total = cart_total | plus: 0
+
+  assign has_mega = false
+  for link in section.settings.menu.links
+    if link.links.size > 0
+      assign has_mega = true
+      break
+    endif
+  endfor
+  assign panel_index = 0
+  assign drawer_menu = section.settings.mobile_menu | default: section.settings.menu
+
+  assign wishlist_zero = 'header.wishlist' | t
+  assign wishlist_one = 'wishlist.count' | t: count: 1 | replace: '1', '[count]'
+  assign wishlist_other = 'wishlist.count' | t: count: 2 | replace: '2', '[count]'
+
+  assign label_zero = 'header.cart' | t
+  assign label_one = 'accessibility.cart_count' | t: count: 1 | replace: '1', '[count]'
+  assign label_other = 'accessibility.cart_count' | t: count: 2 | replace: '2', '[count]'
+  if cart_total == 0
+    assign cart_label = label_zero
+  else
+    assign cart_label = 'accessibility.cart_count' | t: count: cart_total
+  endif
+-%}
+
+{{ 'section-header.css' | asset_url | stylesheet_tag }}
+{%- comment -%} The drawer is closed at first paint (and needs JS to open): non-blocking, open() waits for it. {%- endcomment -%}
+<link rel="stylesheet" href="{{ 'component-menu-drawer.css' | asset_url }}" media="print" onload="this.media='all'" onerror="this.media='all'" data-defer-css>
+{%- if has_mega -%}
+  {%- comment -%} Desktop-only (the mega nav is display:none below 1024px): never render-blocking on phones. {%- endcomment -%}
+  <link rel="stylesheet" href="{{ 'component-mega-menu.css' | asset_url }}" media="(min-width: 1024px)">
+{%- endif %}
+
+{%- comment -%} 1px sentinel: component-header.js moves it in front of this section's wrapper, outside the sticky element. {%- endcomment -%}
+<div class="header-sentinel" data-header-sentinel aria-hidden="true"></div>
+
+<sticky-header
+  class="header{% if header_mode == 'solid' %} is-scrolled{% endif %}"
+  data-mode="{{ header_mode }}"
+>
+  {%- if has_mega -%}
+    <div class="header__dim" data-mega-dim hidden aria-hidden="true"></div>
+  {%- endif -%}
+  <div class="header__bg" aria-hidden="true"></div>
+
+  <header class="header__row container">
+    <div class="header__start">
+      <button
+        type="button"
+        class="header__action header__menu-button"
+        data-menu-open
+        aria-controls="MenuDrawer"
+        aria-expanded="false"
+        aria-label="{{ 'header.open_menu' | t }}"
+      >
+        {%- render 'icon', name: 'menu' -%}
+      </button>
+
+      {%- if section.settings.menu != blank and section.settings.menu.links.size > 0 -%}
+        <nav class="header__nav" aria-label="{{ 'accessibility.main_navigation' | t }}">
+          <ul class="header__links" role="list">
+            {%- for link in section.settings.menu.links -%}
+              <li class="header__item">
+                {%- if link.links.size > 0 -%}
+                  {%- assign panel_index = panel_index | plus: 1 -%}
+                  {%- render 'mega-menu',
+                    link: link,
+                    panel_index: panel_index,
+                    highlights: section.settings.highlights_menu,
+                    blocks: section.blocks,
+                    highlight_link: highlight_link,
+                    highlight_title: highlight_title
+                  -%}
+                {%- else -%}
+                  <a
+                    class="header__link"
+                    href="{{ link.url }}"
+                    {% if link.current %}aria-current="page"{% elsif link.active %}data-active{% endif %}
+                  >
+                    <span class="header__link-text">{{ link.title | escape }}</span>
+                    {%- capture is_highlight -%}
+                      {%- render 'menu-link-match', link: link, url: highlight_link, title: highlight_title -%}
+                    {%- endcapture -%}
+                    {%- if is_highlight contains 'true' -%}
+                      <span class="header__dot" aria-hidden="true"></span>
+                    {%- endif -%}
+                  </a>
+                {%- endif -%}
+              </li>
+            {%- endfor -%}
+          </ul>
+        </nav>
+      {%- endif -%}
+    </div>
+
+    <a
+      class="header__logo"
+      href="{{ routes.root_url }}"
+      aria-label="{{ 'header.home_label' | t: shop: brand_name }}"
+    >
+      {%- render 'logo', context: 'header', animate: settings.enable_logo_animation -%}
+    </a>
+
+    <div class="header__end">
+      <a
+        class="header__action"
+        href="{{ routes.search_url }}"
+        data-search-open
+        {% if settings.enable_predictive_search %}aria-controls="PredictiveSearch"{% endif %}
+        aria-label="{{ 'header.search' | t }}"
+      >
+        {%- render 'icon', name: 'search' -%}
+      </a>
+
+      {%- if settings.enable_wishlist -%}
+        <a
+          class="header__action header__action--wishlist"
+          href="{{ routes.root_url }}pages/wishlist"
+          aria-label="{{ 'header.wishlist' | t }}"
+        >
+          {%- render 'icon', name: 'heart' -%}
+          <wishlist-count
+            class="header__badge header__badge--wishlist"
+            data-label-zero="{{ wishlist_zero }}"
+            data-label-one="{{ wishlist_one }}"
+            data-label-other="{{ wishlist_other }}"
+            hidden
+            aria-hidden="true"
+          ></wishlist-count>
+        </a>
+      {%- endif -%}
+
+      <a
+        class="header__action"
+        href="{{ routes.cart_url }}"
+        data-cart-open
+        aria-controls="CartDrawer"
+        aria-label="{{ cart_label }}"
+      >
+        {%- render 'icon', name: 'shopping-bag' -%}
+        <span
+          class="header__badge header__badge--cart"
+          data-cart-count
+          data-label-zero="{{ label_zero }}"
+          data-label-one="{{ label_one }}"
+          data-label-other="{{ label_other }}"
+          aria-hidden="true"
+          {% if cart_total == 0 %}hidden{% endif %}
+        >{% if cart_total > 0 %}{{ cart_total }}{% endif %}</span>
+      </a>
+    </div>
+  </header>
+</sticky-header>
+
+{%- render 'menu-drawer',
+  menu: drawer_menu,
+  utility_menu: section.settings.utility_menu,
+  blocks: section.blocks,
+  settings_section: section.settings,
+  highlight_link: highlight_link,
+  highlight_title: highlight_title
+-%}
+
+{% render 'logo-symbol' %}
+
+<script src="{{ 'component-header.js' | asset_url }}" type="module" defer></script>
+{%- if settings.enable_wishlist -%}
+  <script src="{{ 'wishlist.js' | asset_url }}" type="module" defer></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.header.name",
+  "class": "header-section",
+  "limit": 1,
+  "enabled_on": {
+    "groups": [
+      "header"
+    ]
+  },
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "transparent_on_home",
+      "label": "t:sections.header.settings.transparent_on_home.label",
+      "info": "t:sections.header.settings.transparent_on_home.info",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:sections.header.settings.menus_header.content"
+    },
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "t:sections.header.settings.menu.label",
+      "default": "main-menu",
+      "info": "t:sections.header.settings.menu.info"
+    },
+    {
+      "type": "link_list",
+      "id": "highlights_menu",
+      "label": "t:sections.header.settings.highlights_menu.label",
+      "info": "t:sections.header.settings.highlights_menu.info"
+    },
+    {
+      "type": "url",
+      "id": "highlight_link",
+      "label": "t:sections.header.settings.highlight_link.label",
+      "info": "t:sections.header.settings.highlight_link.info"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.header.settings.header_mobile.content"
+    },
+    {
+      "type": "link_list",
+      "id": "mobile_menu",
+      "label": "t:sections.header.settings.mobile_menu.label",
+      "info": "t:sections.header.settings.mobile_menu.info"
+    },
+    {
+      "type": "link_list",
+      "id": "utility_menu",
+      "label": "t:sections.header.settings.utility_menu.label",
+      "info": "t:sections.header.settings.utility_menu.info"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.header.settings.header_tiles.content"
+    },
+    {
+      "type": "image_picker",
+      "id": "tile_1_image",
+      "label": "t:sections.header.settings.tile_1_image.label",
+      "info": "t:sections.header.settings.tile_1_image.info"
+    },
+    {
+      "type": "text",
+      "id": "tile_1_label",
+      "label": "t:sections.header.settings.tile_1_label.label",
+      "info": "t:sections.header.settings.tile_1_label.info"
+    },
+    {
+      "type": "url",
+      "id": "tile_1_link",
+      "label": "t:sections.header.settings.tile_1_link.label",
+      "info": "t:sections.header.settings.tile_1_link.info"
+    },
+    {
+      "type": "image_picker",
+      "id": "tile_2_image",
+      "label": "t:sections.header.settings.tile_2_image.label",
+      "info": "t:sections.header.settings.tile_2_image.info"
+    },
+    {
+      "type": "text",
+      "id": "tile_2_label",
+      "label": "t:sections.header.settings.tile_2_label.label",
+      "info": "t:sections.header.settings.tile_2_label.info"
+    },
+    {
+      "type": "url",
+      "id": "tile_2_link",
+      "label": "t:sections.header.settings.tile_2_link.label",
+      "info": "t:sections.header.settings.tile_2_link.info"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.header.settings.header_mobile_featured.content"
+    },
+    {
+      "type": "image_picker",
+      "id": "mobile_featured_image",
+      "label": "t:sections.header.settings.mobile_featured_image.label",
+      "info": "t:sections.header.settings.mobile_featured_image.info"
+    },
+    {
+      "type": "text",
+      "id": "mobile_featured_eyebrow",
+      "label": "t:sections.header.settings.mobile_featured_eyebrow.label"
+    },
+    {
+      "type": "text",
+      "id": "mobile_featured_title",
+      "label": "t:sections.header.settings.mobile_featured_title.label"
+    },
+    {
+      "type": "url",
+      "id": "mobile_featured_link",
+      "label": "t:sections.header.settings.mobile_featured_link.label",
+      "info": "t:sections.header.settings.mobile_featured_link.info"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.header.settings.legacy.content",
+      "info": "t:sections.header.settings.legacy.info"
+    },
+    {
+      "type": "text",
+      "id": "highlight_link_title",
+      "label": "t:sections.header.settings.highlight_link_title.label",
+      "info": "t:sections.header.settings.highlight_link_title.info",
+      "default": "t:sections.header.defaults.highlight_link_title"
+    }
+  ],
+  "max_blocks": 12,
+  "blocks": [
+    {
+      "type": "mega_featured",
+      "name": "t:sections.header.blocks.mega_featured.name",
+      "settings": [
+        {
+          "type": "url",
+          "id": "menu_link",
+          "label": "t:sections.header.blocks.mega_featured.settings.menu_link.label",
+          "info": "t:sections.header.blocks.mega_featured.settings.menu_link.info"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "t:sections.header.blocks.mega_featured.settings.image.label",
+          "info": "t:sections.header.blocks.mega_featured.settings.image.info"
+        },
+        {
+          "type": "text",
+          "id": "badge",
+          "label": "t:sections.header.blocks.mega_featured.settings.badge.label",
+          "default": "t:sections.header.defaults.featured_badge"
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "t:sections.header.blocks.mega_featured.settings.heading.label",
+          "default": "t:sections.header.defaults.featured_heading"
+        },
+        {
+          "type": "text",
+          "id": "button_label",
+          "label": "t:sections.header.blocks.mega_featured.settings.button_label.label",
+          "default": "t:sections.header.defaults.featured_button_label"
+        },
+        {
+          "type": "url",
+          "id": "button_link",
+          "label": "t:sections.header.blocks.mega_featured.settings.button_link.label",
+          "info": "t:sections.header.blocks.mega_featured.settings.button_link.info"
+        },
+        {
+          "type": "header",
+          "content": "t:sections.header.blocks.mega_featured.legacy.content",
+          "info": "t:sections.header.blocks.mega_featured.legacy.info"
+        },
+        {
+          "type": "text",
+          "id": "menu_item_title",
+          "label": "t:sections.header.blocks.mega_featured.settings.menu_item_title.label",
+          "info": "t:sections.header.blocks.mega_featured.settings.menu_item_title.info"
+        }
+      ]
+    },
+    {
+      "type": "mega_item_meta",
+      "name": "t:sections.header.blocks.mega_item_meta.name",
+      "settings": [
+        {
+          "type": "url",
+          "id": "menu_link",
+          "label": "t:sections.header.blocks.mega_item_meta.settings.menu_link.label",
+          "info": "t:sections.header.blocks.mega_item_meta.settings.menu_link.info"
+        },
+        {
+          "type": "text",
+          "id": "meta_text",
+          "label": "t:sections.header.blocks.mega_item_meta.settings.meta_text.label",
+          "info": "t:sections.header.blocks.mega_item_meta.settings.meta_text.info"
+        },
+        {
+          "type": "select",
+          "id": "pill_style",
+          "label": "t:sections.header.blocks.mega_item_meta.settings.pill_style.label",
+          "options": [
+            {
+              "value": "solid",
+              "label": "t:sections.header.blocks.mega_item_meta.settings.pill_style.options__solid"
+            },
+            {
+              "value": "outline",
+              "label": "t:sections.header.blocks.mega_item_meta.settings.pill_style.options__outline"
+            }
+          ],
+          "default": "solid",
+          "info": "t:sections.header.blocks.mega_item_meta.settings.pill_style.info"
+        },
+        {
+          "type": "header",
+          "content": "t:sections.header.blocks.mega_item_meta.legacy.content",
+          "info": "t:sections.header.blocks.mega_item_meta.legacy.info"
+        },
+        {
+          "type": "text",
+          "id": "link_title",
+          "label": "t:sections.header.blocks.mega_item_meta.settings.link_title.label",
+          "info": "t:sections.header.blocks.mega_item_meta.settings.link_title.info"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.header.name"
+    }
+  ]
+}
+{% endschema %}

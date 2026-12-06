@@ -1,0 +1,367 @@
+/*
+ * Header: bars, states, glass, counts. Penpot HP/02 (notes section 2), spec section 6, decision D3.
+ *
+ * Two bars share one markup:
+ *   solid   - in flow, always the compact glass bar (64 desktop / 56 mobile). Used on every page
+ *             except an opted-in home page, and as the fallback when no hero opts in.
+ *   overlay - only when the first section of #MainContent carries [data-header-overlay]. The bar
+ *             is 80 / 60 and transparent over the hero, then compacts to 64 / 56 with glass once
+ *             .is-scrolled is set. Layout never changes: the box keeps its transparent height and
+ *             the compaction is a transform (background scaleY, translateY on the row's leaves).
+ *             While the mega menu is open the bar is the full-height solid bar: no compaction.
+ * Custom properties: --header-height is the visible bar height (on :root, for consumers);
+ * --header-box is the layout box; --header-bg-scale / --header-row-shift drive the compaction.
+ */
+
+:root {
+  --header-height: 56px;
+
+  @media (min-width: 1024px) {
+    --header-height: 64px;
+  }
+}
+
+/* The wrapper Shopify renders around the section: sticky, above the page content. */
+.header-section {
+  --header-box: 56px;
+  --header-bg-scale: 1;
+  --header-row-shift: 0px;
+
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-header);
+
+  @media (min-width: 1024px) {
+    --header-box: 64px;
+  }
+}
+
+/* 1px sentinel the JS moves in front of the wrapper; zero net height so nothing shifts. */
+.header-sentinel {
+  block-size: 1px;
+  margin-block-end: -1px;
+  pointer-events: none;
+}
+
+.header {
+  position: relative;
+  display: block;
+  block-size: var(--header-box);
+  color: var(--color-paper);
+  isolation: isolate;
+}
+
+/* ---------- Background: glass layer ---------- */
+
+.header__bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1; /* under the (unpositioned) row, above the mega dim layer that precedes it */
+  pointer-events: none;
+  transform: scaleY(var(--header-bg-scale));
+  transform-origin: top;
+
+  /* Solid black whenever the bar shows (solid mode, scrolled, over light content); only the opacity changes (D3).
+     Penpot's 60% glass read as grey over white pages, so the owner chose 100% ink. The blur stays for the
+     transparent-to-solid transition over the hero. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-block-end: 1px solid var(--border-dark);
+    background: var(--color-ink);
+    box-shadow: var(--shadow-header);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(140%);
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .header__bg::before {
+    background: var(--color-ink);
+  }
+}
+
+/* Mega menu open (toggled by mega-menu.js): solid ink, no glass. */
+.header.is-menu-open .header__bg::before {
+  background: var(--color-ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* ---------- Row ---------- */
+
+/* Deliberately not positioned: the mega panel must resolve .header as its containing block. */
+.header__row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  block-size: var(--header-box);
+}
+
+/* The compaction shift sits on the leaves, never on the row or the nav: a transformed ancestor would become
+   the containing block of the mega menu panel, which must span the whole header. */
+.header__menu-button,
+.header__link,
+.header__logo,
+.header__end {
+  transform: translateY(var(--header-row-shift));
+}
+
+.header__start,
+.header__end {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.header__start {
+  /* The 44px hit area is wider than the 24px icon: pull it back so the icon sits on the gutter. */
+  margin-inline-start: -10px;
+}
+
+.header__end {
+  justify-content: flex-end;
+  margin-inline-end: -10px;
+}
+
+.header__logo {
+  display: block;
+  border-radius: var(--radius-control);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ---------- Actions (icons) and badges ---------- */
+
+.header__action {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: inherit;
+  font-size: 24px;
+  line-height: 1;
+  text-decoration: none;
+  transition: opacity 200ms;
+
+  &:hover {
+    opacity: 0.7;
+  }
+}
+
+.header__action--wishlist {
+  display: none;
+}
+
+/* Badge: 18px circle, 1.5px ink ring, offset (13, -6) from the icon's top-left corner (the icon starts 10px into the hit area). */
+.header__badge {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: 23px;
+  display: grid;
+  place-items: center;
+  min-inline-size: 18px;
+  block-size: 18px;
+  padding-inline: 4px;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 0 0 1.5px var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-ink);
+  pointer-events: none;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.header__badge--cart {
+  background: var(--color-volt);
+}
+
+.header__badge--wishlist {
+  background: var(--color-paper);
+}
+
+/* ---------- Desktop links ---------- */
+
+.header__nav {
+  display: none;
+}
+
+.header__links {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.header__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 44px;
+  color: inherit;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.1429;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  /* Volt underline: current page (and its parents) shown, others on hover. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 2px;
+    background: var(--color-volt);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 200ms;
+  }
+
+  &:hover::after,
+  &[aria-current='page']::after,
+  &[data-active]::after {
+    transform: scaleX(1);
+  }
+}
+
+.header__dot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--color-volt);
+}
+
+/* ---------- Mobile (< 1024px): hamburger, logo, search, cart ---------- */
+
+.header__end {
+  gap: 0;
+}
+
+@media (min-width: 1024px) {
+  .header__menu-button {
+    display: none;
+  }
+
+  .header__nav {
+    display: block;
+  }
+
+  .header__start {
+    margin-inline-start: 0;
+  }
+
+  .header__end {
+    gap: 8px; /* 44px hit areas + 8px = 28px between icons */
+  }
+
+  .header__action--wishlist {
+    display: inline-grid;
+  }
+}
+
+/* ---------- Overlay mode (opted-in hero only) ---------- */
+
+/* Visible bar height while the transparent (taller) bar is showing. */
+:root:has(#MainContent > .shopify-section:first-child [data-header-overlay]):has(.header[data-mode='overlay']:not(.is-scrolled)) {
+  --header-height: 60px;
+
+  @media (min-width: 1024px) {
+    --header-height: 80px;
+  }
+}
+
+body:has(#MainContent > .shopify-section:first-child [data-header-overlay]) {
+  .header-section:has(.header[data-mode='overlay']) {
+    --header-box: 60px;
+    --header-bg-scale: 1;
+    --header-row-shift: 0px;
+
+    margin-block-end: calc(-1 * var(--header-box));
+
+    @media (min-width: 1024px) {
+      --header-box: 80px;
+    }
+
+    &:has(.is-scrolled) {
+      --header-bg-scale: calc(56 / 60);
+      --header-row-shift: -2px;
+
+      @media (min-width: 1024px) {
+        --header-bg-scale: calc(64 / 80);
+        --header-row-shift: -8px;
+      }
+    }
+
+    /* Mega menu open: full-height bar, same specificity as the compaction above and later in the cascade. */
+    &:has(.is-scrolled):has(.is-menu-open) {
+      --header-bg-scale: 1;
+      --header-row-shift: 0px;
+    }
+  }
+
+  /* No scrim on the bar itself: the hero paints the 200px top scrim (H10). */
+  .header[data-mode='overlay'] {
+    .header__bg::before {
+      opacity: 0;
+    }
+
+    &.is-scrolled {
+      .header__bg::before {
+        opacity: 1;
+      }
+    }
+
+    /* Menu open: the full-height solid ink bar, whatever the scroll state (the wrapper rule above cancels the compaction). */
+    &.is-menu-open {
+      .header__bg::before {
+        opacity: 1;
+      }
+    }
+  }
+}
+
+/* Motion is opt-in: the overlay transitions only exist when the user has no reduced-motion preference. */
+@media (prefers-reduced-motion: no-preference) {
+  body:has(#MainContent > .shopify-section:first-child [data-header-overlay]) .header[data-mode='overlay'] {
+    .header__bg,
+    .header__link,
+    .header__logo,
+    .header__end {
+      transition: transform 250ms;
+    }
+
+    .header__menu-button {
+      transition:
+        transform 250ms,
+        opacity 200ms;
+    }
+
+    .header__bg::before {
+      transition: opacity 250ms;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header__action,
+  .header__link::after {
+    transition: none;
+  }
+}

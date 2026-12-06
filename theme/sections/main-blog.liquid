@@ -1,0 +1,39 @@
+{%- comment -%}
+  Blog: the blog title (h1) and a grid of article cards (image 16:9, date, title, excerpt), 12 per page.
+  Styles: assets/section-account.css (utility pages).
+{%- endcomment -%}
+{{ 'section-account.css' | asset_url | stylesheet_tag }}
+
+<div class="blog-page container">
+  <h1 class="blog-page__title text-h1 visually-hidden">{{ blog.title | escape }}</h1>
+  {%- paginate blog.articles by 12 -%}
+    {%- if blog.articles.size > 0 -%}
+      <ul class="blog-page__grid" role="list">
+        {%- for article in blog.articles -%}
+          <li>
+            <article class="article-card">
+              <a class="article-card__media" href="{{ article.url }}" tabindex="-1" aria-hidden="true">
+                {%- if article.image != blank -%}
+                  {{- article.image | image_url: width: 900 | image_tag: loading: 'lazy', alt: '', widths: '450,900', sizes: '(min-width: 1024px) 33vw, (min-width: 750px) 50vw, 100vw', class: 'article-card__image' -}}
+                {%- endif -%}
+              </a>
+              {{- article.published_at | time_tag: format: 'date', class: 'article-card__date' -}}
+              <h2 class="article-card__title"><a href="{{ article.url }}">{{ article.title | escape }}</a></h2>
+              <p class="article-card__excerpt">{{ article.excerpt_or_content | strip_html | truncatewords: 26 }}</p>
+            </article>
+          </li>
+        {%- endfor -%}
+      </ul>
+      {%- render 'pagination', paginate: paginate -%}
+    {%- else -%}
+      <p class="utility-page__text">{{ 'blogs.article.empty' | t }}</p>
+    {%- endif -%}
+  {%- endpaginate -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.main_blog.name",
+  "settings": []
+}
+{% endschema %}

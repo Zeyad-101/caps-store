@@ -1,0 +1,1506 @@
+{
+  "settings_schema": {
+    "colors": {
+      "settings": {
+        "color_ink": {
+          "label": "Text & buttons (Ink)",
+          "info": "Text, buttons and icons on light backgrounds."
+        },
+        "color_paper": {
+          "label": "Background (Paper)",
+          "info": "The main page background."
+        },
+        "color_volt": {
+          "label": "Highlight colour (Volt)",
+          "info": "Accent only. Never use it as text on a white background."
+        },
+        "color_carbon": {
+          "label": "Dark sections (Carbon)",
+          "info": "Background of dark areas such as the footer."
+        },
+        "color_concrete": {
+          "label": "Secondary text (Concrete)",
+          "info": "Smaller, less important text."
+        },
+        "color_fog": {
+          "label": "Lines & borders (Fog)",
+          "info": "Dividing lines, borders and empty image boxes."
+        },
+        "advanced": {
+          "content": "Advanced colours"
+        }
+      }
+    },
+    "typography": {
+      "name": "Fonts (advanced)",
+      "settings": {
+        "use_shopify_fonts": {
+          "label": "Use other fonts",
+          "info": "Leave off to keep the brand fonts. Turning it on uses the two fonts below and can change how headings look."
+        },
+        "heading_font": {
+          "label": "Heading font",
+          "info": "Only used when \"Use other fonts\" is on."
+        },
+        "body_font": {
+          "label": "Body font",
+          "info": "Only used when \"Use other fonts\" is on."
+        }
+      }
+    },
+    "cart": {
+      "name": "Cart",
+      "settings": {
+        "free_shipping_threshold": {
+          "label": "Free-shipping amount (EGP)",
+          "info": "In your store currency. Must match the free-shipping rate in Settings → Shipping and delivery. Shown in the cart bar, and wherever you type [threshold]. With extra currencies in Markets, set each market's free-shipping rate to the same converted amount."
+        },
+        "header_empty": {
+          "content": "Empty cart"
+        },
+        "blank_default": {
+          "info": "Leave blank to use the default text."
+        },
+        "cart_cross_sell_collection": {
+          "label": "Accessory suggestions collection",
+          "info": "Used when the first cart item's collection has no suggestions collection of its own (set one at the bottom of a collection page in Products → Collections)."
+        },
+        "cart_cross_sell_count": {
+          "label": "Number of accessory suggestions"
+        },
+        "cart_show_complete_look": {
+          "label": "Show \"Complete your look\"",
+          "info": "Shows the products picked in each product's \"Complete the look\" field. Off hides this row in the cart."
+        },
+        "cart_show_note": {
+          "label": "Show order note",
+          "info": "Off hides the note box in the cart."
+        },
+        "cart_gift_wrap_product": {
+          "label": "Gift wrap product",
+          "info": "Leave empty to hide the gift wrap option."
+        },
+        "cart_cod_note": {
+          "label": "Payment note (one line)",
+          "info": "Shown under the checkout button. Leave blank to use the default text."
+        },
+        "cart_empty_heading": {
+          "label": "Heading"
+        },
+        "cart_empty_text": {
+          "label": "Text"
+        },
+        "cart_empty_button_1_label": {
+          "label": "First button label"
+        },
+        "cart_empty_button_1_link": {
+          "label": "First button link",
+          "info": "Where the button goes. If empty, the button is hidden."
+        },
+        "cart_empty_button_2_label": {
+          "label": "Second button label"
+        },
+        "cart_empty_button_2_link": {
+          "label": "Second button link",
+          "info": "Where the button goes. If empty, the button is hidden."
+        },
+        "cart_empty_collection": {
+          "label": "Products to show",
+          "info": "Four products from this collection are shown in the empty cart."
+        },
+        "bundle_discount_percent": {
+          "label": "Bundle discount",
+          "info": "Must match the automatic discount in Discounts. Set 0 to hide the bundle offer. Shown as % off on the accessory suggestions in the cart.",
+          "unit": "%"
+        },
+        "suggestions": {
+          "content": "Suggestions"
+        },
+        "extras": {
+          "content": "Extras"
+        }
+      }
+    },
+    "contact": {
+      "name": "Contact & social",
+      "settings": {
+        "whatsapp_number": {
+          "label": "WhatsApp number",
+          "info": "Digits only, with country code. Example: 201000000000."
+        },
+        "whatsapp_message": {
+          "label": "WhatsApp first message",
+          "info": "Use [product] to insert the product name on product pages."
+        },
+        "instagram_url": {
+          "label": "Instagram link",
+          "info": "The full link to your Instagram page. If empty, the Instagram icons are hidden."
+        },
+        "support_email": {
+          "label": "Support email",
+          "info": "Shown as a contact option on the Contact page. If empty, it is hidden."
+        },
+        "store_address": {
+          "label": "Address (optional)",
+          "info": "Shown on the Contact page and given to Google. Leave empty if you sell online only."
+        }
+      },
+      "defaults": {
+        "whatsapp_message": "Hi, I'm interested in [product]"
+      }
+    },
+    "logo": {
+      "name": "Logo & brand colours",
+      "settings": {
+        "copyright_name": {
+          "label": "Store name shown to customers",
+          "info": "Used in the footer copyright, page titles, link previews and search results. Leave empty to use the store name from Shopify settings."
+        },
+        "favicon": {
+          "label": "Browser tab icon",
+          "info": "Square PNG, at least 96 × 96 px. Shown in browser tabs and some search results."
+        },
+        "logo": {
+          "label": "Logo",
+          "info": "SVG or PNG, at least 400 px wide. If empty, the built-in logo is used."
+        },
+        "logo_width": {
+          "label": "Logo width on computers",
+          "unit": "px",
+          "info": "Phones use a smaller logo automatically."
+        },
+        "share_image": {
+          "label": "Share image",
+          "info": "Shown when a page without its own image (like the home page) is shared on WhatsApp, Instagram or Facebook. 1200 × 630 works best. Empty: the logo is used."
+        }
+      },
+      "defaults": {
+        "copyright_name": "Demo Caps"
+      }
+    },
+    "features": {
+      "name": "Features",
+      "settings": {
+        "enable_wishlist": {
+          "label": "Wishlist",
+          "info": "Off hides the hearts on products and the wishlist icon in the header."
+        },
+        "enable_predictive_search": {
+          "label": "Show results while typing",
+          "info": "Shows products in a panel as shoppers type. Off sends them straight to the search page."
+        },
+        "enable_floating_whatsapp": {
+          "label": "Floating WhatsApp button",
+          "info": "The one on/off switch for the chat button. Choose phones or computers in the Floating WhatsApp section of the footer."
+        },
+        "enable_logo_animation": {
+          "label": "Animate the header logo",
+          "info": "The logo turns and shines every few seconds. Off keeps it still."
+        },
+        "enable_quick_view": {
+          "label": "Quick view on product cards",
+          "info": "A \"Quick view\" button on collection and search cards (computers only). Off hides it."
+        },
+        "product_image_shape": {
+          "label": "Product photo shape",
+          "info": "The frame every product photo sits in (cards, product page, quick view, cart). Pick the shape your photos are taken in so nothing is cut off: 1280 × 960 photos are landscape.",
+          "options__landscape": "Landscape 4:3",
+          "options__portrait": "Portrait 4:5",
+          "options__square": "Square 1:1"
+        }
+      }
+    },
+    "search": {
+      "name": "Search",
+      "settings": {
+        "search_products_desktop": {
+          "label": "Products in search (computers)"
+        },
+        "search_products_mobile": {
+          "label": "Products in search (phones)"
+        },
+        "search_trending_terms": {
+          "label": "Trending searches",
+          "info": "Comma-separated terms shown before the shopper types."
+        },
+        "search_popular_collection": {
+          "label": "Popular products collection",
+          "info": "Products shown before the shopper types."
+        },
+        "search_show_price": {
+          "label": "Show prices in results"
+        }
+      },
+      "defaults": {
+        "search_trending_terms": "Fitted, Snapback, Denim, Dad cap, Wallets"
+      }
+    },
+    "shipping": {
+      "name": "Shipping & offers"
+    }
+  },
+  "sections": {
+    "announcement_bar": {
+      "name": "Announcement bar",
+      "settings": {
+        "variant": {
+          "label": "Bar type",
+          "options__marquee": "Scrolling messages",
+          "options__countdown": "Countdown"
+        },
+        "color_background": {
+          "label": "Background colour",
+          "info": "Keep it dark: the countdown digits and labels are white."
+        },
+        "color_text": {
+          "label": "Text colour",
+          "info": "Green (Volt, #00FF00) is not readable on light backgrounds."
+        },
+        "show_separator": {
+          "label": "Show separator between messages"
+        },
+        "speed": {
+          "label": "Scroll speed",
+          "unit": "px/s",
+          "info": "Higher is faster."
+        },
+        "header_countdown": {
+          "content": "Countdown"
+        },
+        "countdown_title": {
+          "label": "Title",
+          "info": "Keep it under about 20 characters. Type [threshold] to show the free-shipping amount from Theme settings."
+        },
+        "countdown_label": {
+          "label": "Text before the timer",
+          "info": "Keep it under about 20 characters. Type [threshold] to show the free-shipping amount from Theme settings."
+        },
+        "countdown_end": {
+          "label": "Sale ends (Cairo time)",
+          "info": "Type it like 2026-12-31 23:59. If the format is wrong the bar shows the messages instead.",
+          "placeholder": "2026-12-31 23:59"
+        },
+        "countdown_link": {
+          "label": "Button link",
+          "info": "Where the button goes. If empty, the button is hidden."
+        },
+        "countdown_cta": {
+          "label": "Button label",
+          "info": "Keep it under about 20 characters."
+        },
+        "hide_after_end": {
+          "label": "Hide the bar when the countdown ends",
+          "info": "Off: the scrolling messages take over instead."
+        },
+        "messages_header": {
+          "content": "Scrolling messages"
+        }
+      },
+      "blocks": {
+        "message": {
+          "name": "Message",
+          "settings": {
+            "text": {
+              "label": "Text",
+              "info": "Keep it short, about 40 characters. Type [threshold] to show the free-shipping amount from Theme settings."
+            },
+            "link": {
+              "label": "Link",
+              "info": "Optional page this message opens. If empty, the message is plain text."
+            }
+          }
+        }
+      },
+      "defaults": {
+        "countdown_title": "TIME IS TICKING",
+        "countdown_label": "Sale ends in:",
+        "countdown_cta": "Shop the sale",
+        "message_1": "Free shipping over [threshold]",
+        "message_2": "Fast delivery nationwide",
+        "message_3": "New drop is live",
+        "message_4": "Easy exchange on every order"
+      }
+    },
+    "header": {
+      "name": "Header",
+      "settings": {
+        "menu": {
+          "label": "Main menu",
+          "info": "The links across the top on computers."
+        },
+        "transparent_on_home": {
+          "label": "See-through over the Hero",
+          "info": "Makes the top bar see-through over the Hero. Works when the Hero is the first section on the home page."
+        },
+        "highlight_link_title": {
+          "label": "Highlighted link title",
+          "info": "The top-level menu link with this exact title gets a highlight dot."
+        },
+        "highlights_menu": {
+          "label": "Dropdown highlights menu",
+          "info": "Links shown in the highlights column of each dropdown menu. Add a \"Menu link label\" block to give a link a label."
+        },
+        "header_mobile": {
+          "content": "Phone menu"
+        },
+        "mobile_menu": {
+          "label": "Phone menu",
+          "info": "Leave blank to use the main menu. Links with sub-links open a second level."
+        },
+        "utility_menu": {
+          "label": "Phone menu extra links",
+          "info": "Short list under the category tiles (size guide, track order, wishlist, contact). Blank hides it."
+        },
+        "header_tiles": {
+          "content": "Phone menu tiles"
+        },
+        "tile_1_image": {
+          "label": "Tile 1 image",
+          "info": "Recommended 600 × 600 px. If empty, this tile is hidden."
+        },
+        "tile_1_label": {
+          "label": "Tile 1 label",
+          "info": "If empty, this tile is hidden."
+        },
+        "tile_1_link": {
+          "label": "Tile 1 link",
+          "info": "Where this tile goes, usually a collection. If empty, this tile is hidden."
+        },
+        "tile_2_image": {
+          "label": "Tile 2 image",
+          "info": "Recommended 600 × 600 px. If empty, this tile is hidden."
+        },
+        "tile_2_label": {
+          "label": "Tile 2 label",
+          "info": "If empty, this tile is hidden."
+        },
+        "tile_2_link": {
+          "label": "Tile 2 link",
+          "info": "Where this tile goes, usually a collection. If empty, this tile is hidden."
+        },
+        "header_mobile_featured": {
+          "content": "Phone menu featured card"
+        },
+        "mobile_featured_image": {
+          "label": "Image",
+          "info": "Recommended 620 × 300 px. If empty, the card shows text only."
+        },
+        "mobile_featured_eyebrow": {
+          "label": "Small text above the heading"
+        },
+        "mobile_featured_title": {
+          "label": "Heading"
+        },
+        "mobile_featured_link": {
+          "label": "Link",
+          "info": "The card shows on every second level once it has a heading and a link."
+        },
+        "highlight_link": {
+          "label": "Highlighted menu link",
+          "info": "Pick the same page as the top-level menu link that gets the small green dot. If two menu links open the same page, leave this empty and type the title under \"Or match by title\"."
+        },
+        "legacy": {
+          "content": "Or match by title",
+          "info": "Used only when \"Highlighted menu link\" is empty. Type the menu link's exact title."
+        },
+        "menus_header": {
+          "content": "Computer menu"
+        }
+      },
+      "blocks": {
+        "mega_featured": {
+          "name": "Dropdown featured card",
+          "settings": {
+            "menu_item_title": {
+              "label": "Menu link title",
+              "info": "Exact title of the top-level menu link. If no card matches, the first card is used."
+            },
+            "image": {
+              "label": "Image",
+              "info": "Recommended 720 × 640 px. If empty, the card shows text only."
+            },
+            "badge": {
+              "label": "Badge"
+            },
+            "heading": {
+              "label": "Heading"
+            },
+            "button_label": {
+              "label": "Button label"
+            },
+            "button_link": {
+              "label": "Button link",
+              "info": "Where the button goes. If empty, the button is hidden."
+            },
+            "menu_link": {
+              "label": "Menu link to attach to",
+              "info": "Pick the same page as the top-level menu link. The card shows in that link's dropdown. If no card matches, the first card is used."
+            }
+          },
+          "legacy": {
+            "content": "Or match by title",
+            "info": "Used only when \"Menu link to attach to\" is empty. Type the menu link's exact title."
+          }
+        },
+        "mega_item_meta": {
+          "name": "Menu link label",
+          "settings": {
+            "link_title": {
+              "label": "Menu link title",
+              "info": "Exact title of the menu link this applies to."
+            },
+            "meta_text": {
+              "label": "Label text",
+              "info": "Replaces the product count under a link, or shows as a label in the highlights column (for example New, -30%)."
+            },
+            "pill_style": {
+              "label": "Label style",
+              "options__solid": "Solid (Volt)",
+              "options__outline": "Outline",
+              "info": "Only used in the highlights column."
+            },
+            "menu_link": {
+              "label": "Menu link to attach to",
+              "info": "Pick the same page as the menu link this label belongs to. If two menu links open the same page, leave this empty and type the title under \"Or match by title\"."
+            }
+          },
+          "legacy": {
+            "content": "Or match by title",
+            "info": "Used only when the link above is empty. Type the menu link's exact title."
+          }
+        }
+      },
+      "defaults": {
+        "highlight_link_title": "New drops",
+        "featured_badge": "New drop",
+        "featured_heading": "Latest caps",
+        "featured_button_label": "Shop now"
+      }
+    },
+    "footer": {
+      "name": "Footer",
+      "settings": {
+        "brand_line": {
+          "label": "Short text under the logo",
+          "info": "About 60 characters."
+        },
+        "menu_1": {
+          "label": "Column 1 menu",
+          "info": "Its title becomes the column heading. Leave empty to hide this column."
+        },
+        "menu_2": {
+          "label": "Column 2 menu",
+          "info": "Its title becomes the column heading. Leave empty to hide this column."
+        },
+        "menu_3": {
+          "label": "Column 3 menu",
+          "info": "Its title becomes the column heading. Leave empty to hide this column."
+        },
+        "newsletter_heading": {
+          "label": "Heading"
+        },
+        "newsletter_text": {
+          "label": "Text"
+        },
+        "newsletter_note": {
+          "label": "Small print",
+          "info": "Small print under the email field. Leave blank to show the default privacy policy line."
+        },
+        "show_instagram": {
+          "label": "Show Instagram",
+          "info": "Uses the Instagram link from Theme settings → Contact & social. Hidden when that link is empty."
+        },
+        "show_whatsapp": {
+          "label": "Show WhatsApp",
+          "info": "Uses the WhatsApp number from Theme settings → Contact & social. Hidden when that number is empty."
+        },
+        "cod_message": {
+          "label": "Delivery line",
+          "info": "The line with the truck icon above the bottom row. Leave empty to hide it."
+        },
+        "payment_label": {
+          "label": "Payment badge text",
+          "info": "The badge next to \"Payment\" in the bottom row. Leave empty to hide it."
+        },
+        "show_wordmark": {
+          "label": "Show big brand name at the bottom",
+          "info": "Off hides the large brand name at the very bottom."
+        },
+        "brand_header": {
+          "content": "Brand"
+        },
+        "menus_header": {
+          "content": "Menus"
+        },
+        "newsletter_header": {
+          "content": "Newsletter"
+        },
+        "social_header": {
+          "content": "Social"
+        },
+        "payment_header": {
+          "content": "Payment"
+        },
+        "bottom_header": {
+          "content": "Bottom"
+        },
+        "newsletter_hide_on_home": {
+          "label": "Hide the signup on the home page",
+          "info": "Turn on if the home page has its own signup just above the footer."
+        }
+      },
+      "defaults": {
+        "brand_line": "Caps, wallets, glasses & socks — crafted for everyday life.",
+        "newsletter_heading": "JOIN THE DROP LIST",
+        "newsletter_text": "Early access to new drops, restocks and offers. No spam.",
+        "cod_message": "Delivery nationwide.",
+        "payment_label": "Pay on delivery"
+      }
+    },
+    "floating_whatsapp": {
+      "name": "Floating WhatsApp",
+      "settings": {
+        "label": {
+          "label": "Button label",
+          "info": "Shown when the button opens on hover. Keep it to 1–3 words. The number and message come from Theme settings → Contact & social."
+        },
+        "show_desktop": {
+          "label": "Show on computers",
+          "info": "To turn the button off everywhere, use Theme settings → Features."
+        },
+        "show_mobile": {
+          "label": "Show on phones",
+          "info": "To turn the button off everywhere, use Theme settings → Features."
+        }
+      },
+      "defaults": {
+        "label": "Chat with us"
+      }
+    },
+    "main_product": {
+      "name": "Product",
+      "settings": {
+        "group_media_by_color": {
+          "label": "Show photos of the chosen colour",
+          "info": "Set each photo's alt text to its colour name (e.g. \"Black\") in Products → Media. Photos with empty alt text always show."
+        }
+      },
+      "blocks": {
+        "title": {
+          "name": "Title"
+        },
+        "badges": {
+          "name": "Badges"
+        },
+        "rating": {
+          "name": "Star rating",
+          "settings": {
+            "help": {
+              "content": "Shows the stars and review count from your reviews app (Judge.me). Nothing shows until a product has reviews."
+            }
+          }
+        },
+        "price": {
+          "name": "Price",
+          "settings": {
+            "save_format": {
+              "label": "Show the saving as",
+              "options": {
+                "amount": "Amount (Save 300 EGP)",
+                "percent": "Percent (Save 17%)"
+              }
+            },
+            "note": {
+              "label": "Text under the price",
+              "info": "About 50 characters. Leave empty to hide it."
+            }
+          }
+        },
+        "benefits": {
+          "name": "Benefits",
+          "settings": {
+            "help": {
+              "content": "Shows the product's Benefits (Products → product → Metafields → Benefits). Nothing shows when empty."
+            }
+          }
+        },
+        "variant_picker": {
+          "name": "Colour and size picker",
+          "settings": {
+            "help": {
+              "content": "Shows one row per product option (Color, Size). Products with no options show nothing. The size guide link shows when the product or its collection has a Size guide."
+            }
+          }
+        },
+        "stock": {
+          "name": "Stock and notify me",
+          "settings": {
+            "low_stock_threshold": {
+              "label": "Show \"Only N left\" at",
+              "info": "Shows when Shopify tracks the stock and this many or fewer are left. Sold-out sizes show \"Notify me\"."
+            }
+          }
+        },
+        "bundles": {
+          "name": "Bundle and save",
+          "settings": {
+            "help": {
+              "content": "Must match the automatic discounts in Discounts (amount off products at minimum quantity 2 and 3)."
+            },
+            "unit": "%",
+            "bundle_2_percent": {
+              "label": "Discount for 2 pieces",
+              "info": "Must match the automatic discount in Discounts."
+            },
+            "bundle_2_label": {
+              "label": "Tag on 2 pieces"
+            },
+            "bundle_3_percent": {
+              "label": "Discount for 3 pieces",
+              "info": "Must match the automatic discount in Discounts."
+            },
+            "bundle_3_label": {
+              "label": "Tag on 3 pieces"
+            },
+            "bundle_label_info": "About 12 characters. Leave empty to hide the tag."
+          }
+        },
+        "cross_sell": {
+          "name": "Pair offer banner",
+          "settings": {
+            "help": {
+              "content": "Shows when one of the product’s collections has a pairing collection (Products → Collections → Metafields → Cross-sell collection) and Theme settings → Cart → bundle discount is above 0."
+            }
+          }
+        },
+        "buy_buttons": {
+          "name": "Buy buttons",
+          "settings": {
+            "show_dynamic_checkout": {
+              "label": "Show \"Buy it now\"",
+              "info": "A quick checkout button under Add to cart. Turn off to hide it."
+            },
+            "show_sticky": {
+              "label": "Show the add to cart bar on phones",
+              "info": "A bar with Add to cart slides up once the main button scrolls away. Turn off to hide it."
+            }
+          }
+        },
+        "delivery": {
+          "name": "Delivery estimate",
+          "settings": {
+            "hour_unit": "h",
+            "day_unit": "days",
+            "cutoff_hour": {
+              "label": "Same-day dispatch cut-off (Cairo time)",
+              "info": "Orders at or after this hour count from the next day. 0 = no cut-off (every order counts from its own day)."
+            },
+            "min_days": {
+              "label": "Fastest delivery",
+              "info": "Working days after the order day; Fridays are never counted when 'Skip Fridays' is on. Same as slowest = one date."
+            },
+            "max_days": {
+              "label": "Slowest delivery",
+              "info": "Match your shipping rates in Settings → Shipping and delivery. Two days = 2. A product's own 'Delivery days' metafields override both."
+            },
+            "skip_friday": {
+              "label": "Skip Fridays",
+              "info": "Fridays are not counted as delivery days."
+            },
+            "regions_note": {
+              "label": "Delivery times by region",
+              "info": "Shows in a fold-out under the estimate. Leave empty to hide it."
+            }
+          }
+        },
+        "trust": {
+          "name": "Trust row",
+          "settings": {
+            "item_header_1": "Item 1",
+            "item_header_2": "Item 2",
+            "item_header_3": "Item 3",
+            "item_header_4": "Item 4",
+            "icon": {
+              "label": "Icon"
+            },
+            "text": {
+              "label": "Text",
+              "info": "About 30 characters. Leave empty to hide this item."
+            },
+            "icon_options": {
+              "banknote": "Cash",
+              "truck": "Delivery truck",
+              "rotate_ccw": "Returns arrow",
+              "shield_check": "Shield",
+              "package": "Box",
+              "award": "Award",
+              "clock": "Clock",
+              "tag": "Price tag"
+            }
+          }
+        },
+        "accordion": {
+          "name": "Fold-out text",
+          "settings": {
+            "title": {
+              "label": "Title"
+            },
+            "source": {
+              "label": "Content",
+              "info": "Where the text comes from. Empty content hides the fold-out.",
+              "options": {
+                "description": "Product description",
+                "materials_care": "Materials & care (set on each product)",
+                "page": "A page",
+                "faq": "FAQ entries (Content → Metaobjects)",
+                "custom": "Text typed here"
+              }
+            },
+            "page": {
+              "label": "Page",
+              "info": "Its text shows inside the fold-out."
+            },
+            "content": {
+              "label": "Text"
+            },
+            "open": {
+              "label": "Open when the page loads",
+              "info": "Turn off to start it folded."
+            }
+          }
+        },
+        "share": {
+          "name": "Share buttons"
+        }
+      },
+      "defaults": {
+        "price_note": "Tax included · Cash on delivery",
+        "bundle_2_label": "Popular",
+        "bundle_3_label": "Best deal",
+        "trust_1": "Pay on delivery",
+        "trust_2": "Fast delivery",
+        "trust_3": "Easy exchange",
+        "accordion_title": "Shipping & Returns",
+        "regions_note": "<p>Add your delivery times by region here.</p>"
+      }
+    },
+    "featured_collection": {
+      "name": "Featured collection",
+      "settings": {
+        "collection": {
+          "label": "Collection",
+          "info": "Pick the collection to show."
+        },
+        "randomize": {
+          "label": "Show products in random order",
+          "info": "Picks from up to 24 products on each visit. Turn off to keep the collection's own order."
+        },
+        "link_label": {
+          "label": "Link label",
+          "info": "The small link above the products. Opens the collection. Leave empty to hide it."
+        },
+        "product_count": {
+          "label": "Products shown",
+          "info": "Four per row on computers: 4, 8 or 12 fill whole rows.",
+          "options__4": "4",
+          "options__6": "6",
+          "options__8": "8",
+          "options__12": "12"
+        },
+        "products_header": {
+          "content": "Products"
+        },
+        "link_header": {
+          "content": "Link"
+        }
+      },
+      "defaults": {
+        "link_label": "View all"
+      }
+    },
+    "main_collection": {
+      "name": "Collection",
+      "settings": {
+        "products_per_page": {
+          "label": "Products per page",
+          "unit": "items"
+        },
+        "show_description": {
+          "label": "Show the collection description",
+          "info": "Turn off to hide the text under the title. Edit it in Products → Collections."
+        },
+        "empty_header": {
+          "content": "When nothing is found"
+        },
+        "empty_link": {
+          "label": "\"View all\" link",
+          "info": "Where the \"View all\" button goes when no products show. Leave empty to hide the button."
+        },
+        "empty_collection": {
+          "label": "Products to suggest",
+          "info": "Up to 4 products from this collection show under the message, e.g. Best Sellers. Leave empty to show none."
+        }
+      },
+      "blocks": {
+        "tab": {
+          "name": "Type tab",
+          "settings": {
+            "collection": {
+              "label": "Collection",
+              "info": "The tab links here. Tabs show only on the collections picked in these tabs."
+            },
+            "label": {
+              "label": "Tab name",
+              "info": "Leave empty to use the collection's name. About 12 characters fit."
+            }
+          }
+        }
+      }
+    },
+    "main_list_collections": {
+      "name": "Collections list"
+    },
+    "main_cart": {
+      "name": "Cart",
+      "settings": {
+        "heading": {
+          "label": "Heading above the products"
+        },
+        "collection": {
+          "label": "Products to suggest when empty",
+          "info": "Up to 4 products from this collection show in an empty cart. Leave empty to show none."
+        }
+      },
+      "defaults": {
+        "heading": "Best sellers"
+      }
+    },
+    "main_search": {
+      "name": "Search"
+    },
+    "main_page": {
+      "name": "Page"
+    },
+    "main_blog": {
+      "name": "Blog"
+    },
+    "main_article": {
+      "name": "Article"
+    },
+    "main_404": {
+      "name": "404 page",
+      "settings": {
+        "heading": {
+          "label": "Heading above the products"
+        },
+        "collection": {
+          "label": "Products to suggest",
+          "info": "Up to 4 products from this collection, e.g. Best Sellers. Leave empty to show none."
+        }
+      },
+      "defaults": {
+        "heading": "Best sellers"
+      }
+    },
+    "main_password": {
+      "name": "Password page",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        },
+        "text": {
+          "label": "Message",
+          "info": "Shown when Online Store → Preferences has no password page message. About 140 characters."
+        },
+        "show_newsletter": {
+          "label": "Show the newsletter signup",
+          "info": "Turn off to hide the email signup."
+        }
+      },
+      "defaults": {
+        "heading": "Opening soon",
+        "text": "New caps, wallets, glasses and socks are on the way. Join the list to hear first."
+      }
+    },
+    "main_account": {
+      "name": "Account"
+    },
+    "main_login": {
+      "name": "Login"
+    },
+    "main_register": {
+      "name": "Register"
+    },
+    "main_addresses": {
+      "name": "Addresses"
+    },
+    "main_order": {
+      "name": "Order"
+    },
+    "main_activate_account": {
+      "name": "Account activation"
+    },
+    "main_reset_password": {
+      "name": "Password reset"
+    },
+    "cart_drawer": {
+      "name": "Cart drawer"
+    },
+    "cart_drawer_look": {
+      "name": "Cart drawer look"
+    },
+    "predictive_search": {
+      "name": "Live search results"
+    },
+    "search_start": {
+      "name": "Search start state"
+    },
+    "hero": {
+      "name": "Hero",
+      "settings": {
+        "header_slideshow": {
+          "content": "Slideshow"
+        },
+        "autoplay": {
+          "label": "Play slides automatically",
+          "info": "Moves to the next slide on its own. Only applies with 2 or more slides."
+        },
+        "autoplay_seconds": {
+          "label": "Time per slide",
+          "unit": "s"
+        },
+        "show_dots": {
+          "label": "Show slide counter",
+          "info": "The \"01 / 03\" counter next to the dots. Dots always show with 2 or more slides so every visitor can reach every slide. A pause button shows while slides play on their own or a video plays."
+        },
+        "header_style": {
+          "content": "Style"
+        },
+        "overlay_opacity": {
+          "label": "Photo darkening",
+          "unit": "%",
+          "info": "Darkens the photo so white text stays readable. The fades at the top, left and bottom are always on."
+        },
+        "heading_scale": {
+          "label": "Heading size",
+          "unit": "%",
+          "info": "100% matches the design."
+        },
+        "header_effects": {
+          "content": "Effects"
+        },
+        "parallax": {
+          "label": "Photo drift on scroll",
+          "info": "The photo drifts slightly as the page scrolls. Turned off automatically for visitors who prefer less motion."
+        },
+        "show_scroll_cue": {
+          "label": "Show scroll cue",
+          "info": "Computers only."
+        },
+        "header_mobile": {
+          "content": "Phones"
+        },
+        "show_card_mobile": {
+          "label": "Product card on phones",
+          "info": "Off hides the product card on phones. Computers still show it."
+        },
+        "text_width_size": {
+          "options__narrow": "Narrow",
+          "options__medium": "Medium",
+          "options__wide": "Wide",
+          "label": "Supporting text width",
+          "info": "How wide the supporting text runs before it wraps."
+        },
+        "shipping_note": {
+          "label": "Delivery promise",
+          "info": "Shown under the buttons on every slide, with a truck icon. Leave empty to hide it."
+        },
+        "show_notify_button": {
+          "label": "Show the Notify button",
+          "info": "A pill beside the delivery promise that opens the Notify me pop-up (Footer → Notify me pop-up must be on)."
+        },
+        "notify_button_label": {
+          "label": "Notify button text"
+        }
+      },
+      "blocks": {
+        "slide": {
+          "name": "Slide",
+          "settings": {
+            "header_media": {
+              "content": "Media"
+            },
+            "image": {
+              "label": "Computer image",
+              "info": "Recommended 2880 × 1800 px with the subject on the right. Also shown before a video starts. Set the focal point in the image picker."
+            },
+            "image_mobile": {
+              "label": "Phone image",
+              "info": "Recommended 780 × 1688 px (portrait) with the subject at the top. Leave empty to reuse the computer image."
+            },
+            "image_alt": {
+              "label": "Image description",
+              "info": "Describes the photo for screen readers. Leave empty to use the alt text saved with the image."
+            },
+            "video": {
+              "label": "Video",
+              "info": "Optional. Plays muted on a loop on phones and computers. The images above show until it starts, and instead of it on slow connections or for visitors who prefer less motion."
+            },
+            "header_content": {
+              "content": "Content"
+            },
+            "eyebrow": {
+              "label": "Small text above the heading",
+              "default": "New drop — Fall / Winter 26"
+            },
+            "heading": {
+              "label": "Heading",
+              "default": "BUILT FOR\nTHE STREETS",
+              "info": "One line break sets the two lines on computers. Phones wrap on their own. Keep each line under about 12 characters."
+            },
+            "text": {
+              "label": "Supporting text",
+              "default": "Fitted, denim, snapback and dad caps — plus the wallets, glasses and socks that finish the fit."
+            },
+            "header_buttons": {
+              "content": "Buttons"
+            },
+            "button_label": {
+              "label": "Button label",
+              "default": "Shop now"
+            },
+            "button_link": {
+              "label": "Button link",
+              "info": "Where the main button goes. If empty, the button is hidden."
+            },
+            "link_label": {
+              "label": "Secondary link label",
+              "default": "Explore caps",
+              "info": "Computers only."
+            },
+            "link_url": {
+              "label": "Secondary link",
+              "info": "Where the secondary link goes. If empty, the link is hidden."
+            },
+            "header_card": {
+              "content": "Product card"
+            },
+            "show_card": {
+              "label": "Show product card"
+            },
+            "product": {
+              "label": "Product",
+              "info": "The product the card shows and opens. If empty, the card is hidden."
+            },
+            "card_eyebrow": {
+              "label": "Small text on the card",
+              "default": "Featured",
+              "info": "Computers only."
+            },
+            "card_text": {
+              "label": "Short product details",
+              "default": "Wool blend · flat brim · 6 7/8 – 7 5/8"
+            }
+          }
+        }
+      },
+      "defaults": {
+        "shipping_note": "Fast shipping nationwide",
+        "notify_button_label": "Notify me of new drops"
+      }
+    },
+    "feature_strip": {
+      "name": "Feature strip",
+      "blocks": {
+        "feature": {
+          "name": "Feature",
+          "settings": {
+            "icon": {
+              "label": "Icon",
+              "options": {
+                "award": "Award",
+                "banknote": "Cash",
+                "truck": "Truck",
+                "undo_2": "Return",
+                "shield_check": "Shield",
+                "package": "Package",
+                "clock": "Clock",
+                "star": "Star",
+                "tag": "Tag"
+              }
+            },
+            "title": {
+              "label": "Title",
+              "info": "Type [threshold] to show the free-shipping amount from Theme settings → Shipping & offers. If shipping is always free, write the promise without it."
+            },
+            "text": {
+              "label": "Text",
+              "info": "About 70 characters fits two lines."
+            }
+          }
+        }
+      },
+      "defaults": {
+        "quality_title": "Premium quality",
+        "quality_text": "Structured crowns, clean embroidery and materials that hold their shape.",
+        "cash_title": "Pay on delivery",
+        "cash_text": "Pay in cash when your order arrives. Nothing to pay online.",
+        "shipping_title": "Free shipping over [threshold]",
+        "shipping_text": "Add your delivery times here.",
+        "returns_title": "Easy exchange",
+        "returns_text": "Add your exchange terms here."
+      }
+    },
+    "category_tiles": {
+      "name": "Category tiles",
+      "settings": {
+        "eyebrow": {
+          "label": "Small text above the heading"
+        },
+        "heading": {
+          "label": "Heading"
+        },
+        "link_label": {
+          "label": "Link label",
+          "info": "Shown beside the heading on computers."
+        },
+        "link_url": {
+          "label": "Link",
+          "info": "Where the link beside the heading goes. If empty, the link is hidden."
+        }
+      },
+      "blocks": {
+        "tile": {
+          "name": "Tile",
+          "settings": {
+            "collection": {
+              "label": "Collection",
+              "info": "A tile without a collection is hidden on the store."
+            },
+            "image": {
+              "label": "Image",
+              "info": "Recommended 1256 × 1280 px. Leave empty to use the collection's image."
+            },
+            "image_mobile": {
+              "label": "Phone image",
+              "info": "Recommended 716 × 840 px. Leave empty to reuse the image above."
+            },
+            "title": {
+              "label": "Title",
+              "info": "Leave empty to use the collection title."
+            },
+            "meta": {
+              "label": "Extra details",
+              "info": "Shown after the product count, e.g. Fitted · Denim · Snapback · Dad Cap."
+            },
+            "label": {
+              "label": "Link text",
+              "info": "Shown beside the arrow on computers."
+            },
+            "link": {
+              "label": "Tile link (optional)",
+              "info": "Any product, page, collection or web address. Leave empty to open the collection above."
+            }
+          }
+        }
+      },
+      "defaults": {
+        "eyebrow": "Shop by category",
+        "heading": "FIND YOUR FIT",
+        "link_label": "Shop all",
+        "explore": "Explore"
+      }
+    },
+    "ugc_videos": {
+      "name": "Customer videos",
+      "settings": {
+        "eyebrow": {
+          "label": "Small text above the heading"
+        },
+        "heading": {
+          "label": "Heading"
+        },
+        "text": {
+          "label": "Text"
+        },
+        "videos": {
+          "label": "Videos to show",
+          "info": "Used only when this section has no Video blocks. Add entries in Content → Metaobjects → UGC video."
+        },
+        "highlight_heading": {
+          "label": "Highlight the heading",
+          "info": "Puts a Volt green bar behind the heading text."
+        },
+        "source": {
+          "label": "Videos to use",
+          "info": "\"This product’s videos\" reads the product’s UGC videos field on product pages; nothing shows when it is empty.",
+          "options": {
+            "picked": "The videos picked above",
+            "product": "This product’s videos"
+          }
+        }
+      },
+      "defaults": {
+        "eyebrow": "Community · @democaps",
+        "heading": "SEEN ON THE STREET",
+        "text": "Tag @democaps to get featured."
+      },
+      "blocks": {
+        "video": {
+          "name": "Video",
+          "settings": {
+            "video": {
+              "label": "Video",
+              "info": "Upload a vertical video (9:16), up to about 30 seconds."
+            },
+            "poster": {
+              "label": "Cover image",
+              "info": "Shown before the video plays. If empty, the video's own first frame is used."
+            },
+            "instagram_handle": {
+              "label": "Customer's Instagram",
+              "info": "For example @username. Read out by screen readers."
+            },
+            "caption": {
+              "label": "Short description",
+              "info": "For example: Volt trucker cap, size M."
+            },
+            "product": {
+              "label": "Product in the video",
+              "info": "Optional. The product the customer is wearing."
+            }
+          }
+        }
+      }
+    },
+    "reviews": {
+      "name": "Reviews",
+      "settings": {
+        "eyebrow": {
+          "label": "Small text above the heading"
+        },
+        "heading": {
+          "label": "Heading"
+        },
+        "reviews": {
+          "label": "Reviews to show",
+          "info": "Add real reviews in Content → Metaobjects → Featured review, then pick up to 12 here. The average and review count come from the reviews app."
+        },
+        "min_rating": {
+          "label": "Lowest rating to show",
+          "info": "Reviews below this rating are skipped.",
+          "options": {
+            "four": "4 stars and up",
+            "five": "5 stars only",
+            "any": "All ratings"
+          }
+        },
+        "review_link": {
+          "label": "Write-a-review link",
+          "info": "Paste the reviews app's 'write a review' page link. Leave empty to hide the button."
+        },
+        "show_product": {
+          "label": "Show the product on each review",
+          "info": "Turn off to hide the product photo and name under each review."
+        }
+      },
+      "defaults": {
+        "eyebrow": "Reviews",
+        "heading": "REAL REVIEWS"
+      }
+    },
+    "product_card_render": {
+      "name": "Card for scripts"
+    },
+    "complete_the_look": {
+      "name": "Complete the look",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        },
+        "help": {
+          "content": "Shows the products in the product’s \"Complete the look\" field (Products → product → Metafields). When empty, Search & Discovery suggestions show. Nothing shows when there are none."
+        }
+      },
+      "defaults": {
+        "heading": "Complete the look"
+      }
+    },
+    "product_reviews": {
+      "name": "Product reviews",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        }
+      },
+      "defaults": {
+        "heading": "Reviews"
+      }
+    },
+    "product_recommendations": {
+      "name": "You may also like",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        },
+        "limit": {
+          "label": "Products to show",
+          "unit": "items",
+          "info": "Products of the same type come first; Shopify's suggestions fill any gap."
+        }
+      },
+      "defaults": {
+        "heading": "You may also like"
+      }
+    },
+    "recently_viewed": {
+      "name": "Recently viewed",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        },
+        "limit": {
+          "label": "Products to show",
+          "unit": "items"
+        }
+      },
+      "defaults": {
+        "heading": "Recently viewed"
+      }
+    },
+    "quick_view": {
+      "name": "Quick view"
+    },
+    "main_wishlist": {
+      "name": "Wishlist",
+      "settings": {
+        "button_label": {
+          "label": "Button text"
+        },
+        "button_link": {
+          "label": "Button link",
+          "info": "Where the button on the empty wishlist goes. Leave empty to hide it."
+        }
+      },
+      "defaults": {
+        "button_label": "Shop caps"
+      }
+    },
+    "main_contact": {
+      "name": "Contact page",
+      "settings": {
+        "intro": {
+          "label": "Text under the title",
+          "info": "About 80 characters. Leave empty to hide it."
+        },
+        "response_text": {
+          "label": "Response time note",
+          "info": "Shown in a grey box above the form. Leave empty to hide it."
+        }
+      },
+      "defaults": {
+        "intro": "Get in touch — we’re happy to help.",
+        "response_text": "We typically reply within a day. Pay in cash when your order arrives (cash on delivery)."
+      }
+    },
+    "main_faq": {
+      "name": "FAQ page",
+      "settings": {
+        "questions": {
+          "label": "Questions to show",
+          "info": "Pick FAQ entries (Content → Metaobjects → FAQ item). Leave empty to show all of them."
+        }
+      }
+    },
+    "spacing": {
+      "header": "Spacing",
+      "unit": "px",
+      "padding_top": "Space above",
+      "padding_top_info": "Gap above this section. Phones show two-thirds of it. Between two sections on the same background, only the lower one's space above is used.",
+      "padding_bottom": "Space below",
+      "padding_bottom_info": "Used before the footer or a section with a different background."
+    },
+    "apps": {
+      "name": "Apps",
+      "settings": {
+        "full_width": {
+          "label": "Full page width"
+        }
+      }
+    },
+    "groups": {
+      "header": "Header",
+      "footer": "Footer"
+    },
+    "product_marquee": {
+      "name": "Product marquee",
+      "settings": {
+        "heading": {
+          "label": "Heading",
+          "info": "Optional. Leave empty for just the moving strip."
+        },
+        "collection": {
+          "label": "Products from",
+          "info": "Leave empty to use the whole catalogue."
+        },
+        "count": {
+          "label": "Products in the strip",
+          "unit": "items"
+        },
+        "seconds_per_item": {
+          "label": "Speed",
+          "unit": "s",
+          "info": "Seconds each product takes to pass. Higher is slower."
+        }
+      }
+    },
+    "notify_signup": {
+      "settings": {
+        "eyebrow": {
+          "label": "Small label"
+        },
+        "heading": {
+          "label": "Heading"
+        },
+        "text": {
+          "label": "Text"
+        },
+        "note": {
+          "label": "Note under the form",
+          "info": "Leave empty to show a link to your privacy policy."
+        },
+        "tag": {
+          "label": "Customer tag",
+          "info": "Each signup is saved as a customer with this tag, plus a second tag with the phone number (phone-2010…). Find them in Customers → filter by tag."
+        }
+      },
+      "defaults": {
+        "eyebrow": "New collections",
+        "heading": "Be first to the next drop",
+        "text": "Our pieces are limited. Leave your email and phone and we’ll tell you the moment a new collection lands.",
+        "tag": "notify-new-collections"
+      }
+    },
+    "notify_popup": {
+      "name": "Notify me pop-up",
+      "settings": {
+        "enabled": {
+          "label": "Show the pop-up",
+          "info": "A centred pop-up a few seconds after a page opens, on every new visit. Once a visitor closes it or signs up, it stays shut for the rest of that visit. The Notify button in the homepage hero reopens it."
+        },
+        "delay": {
+          "label": "Open after",
+          "unit": "s"
+        },
+        "show_on_mobile": {
+          "label": "Open the pop-up on phones",
+          "info": "Off: on phones it opens only from the Notify button in the hero."
+        },
+        "image": {
+          "label": "Image",
+          "info": "Shown beside the form on computers. Phones show the form only."
+        }
+      }
+    }
+  }
+}

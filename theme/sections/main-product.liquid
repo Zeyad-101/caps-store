@@ -1,0 +1,837 @@
+{%- comment -%}
+  Product page, purchase area (Penpot "03 — Product Page", PDP / 01; values in
+  docs/design/2026-12-01-product-penpot-values.md). Two columns from 1024px: the gallery (sticky, left)
+  and the info column (blocks, right); one column below. The breadcrumb sits above both columns on desktop and
+  between the gallery and the info on phones.
+  <product-info> holds the variants as JSON. The variant picker emits variant:change { sectionId, variant } on the
+  @theme/global bus (variant is null for a combination that does not exist); the gallery, price, stock and buy buttons
+  listen and update from the JSON alone. Every block renders nothing when its data is missing.
+{%- endcomment -%}
+
+{%- liquid
+  assign first_collection = product.collections.first
+  if collection != blank
+    assign first_collection = collection
+  endif
+-%}
+
+{{ 'section-main-product.css' | asset_url | stylesheet_tag }}
+{{ 'component-product-gallery.css' | asset_url | stylesheet_tag }}
+
+<product-info
+  class="product"
+  id="ProductInfo-{{ section.id }}"
+  data-section-id="{{ section.id }}"
+  data-product-id="{{ product.id }}"
+  data-url="{{ product.url }}"
+  data-handle="{{ product.handle }}"
+>
+  <div class="product__layout container">
+    <nav class="product__crumbs" aria-label="{{ 'general.breadcrumb.label' | t }}">
+      <ol role="list">
+        <li><a href="{{ routes.root_url }}">{{ 'general.breadcrumb.home' | t }}</a></li>
+        {%- if first_collection != blank -%}
+          <li><a href="{{ first_collection.url }}">{{ first_collection.title | escape }}</a></li>
+        {%- endif -%}
+        <li><span aria-current="page">{{ product.title | escape }}</span></li>
+      </ol>
+    </nav>
+
+    <div class="product__media">
+      {%- render 'product-gallery', product: product, section_id: section.id, group_by_color: section.settings.group_media_by_color -%}
+    </div>
+
+    <div class="product__info">
+      {%- comment -%} The page always has its h1, even if the owner removes the Title block. {%- endcomment -%}
+      {%- assign has_title_block = false -%}
+      {%- for block in section.blocks -%}
+        {%- if block.type == 'title' -%}{%- assign has_title_block = true -%}{%- endif -%}
+      {%- endfor -%}
+      {%- unless has_title_block -%}
+        <h1 class="visually-hidden">{{ product.title | escape }}</h1>
+      {%- endunless -%}
+      {%- for block in section.blocks -%}
+        {%- case block.type -%}
+          {%- when '@app' -%}
+            {%- render block -%}
+          {%- when 'title' -%}
+            <h1 class="product__title text-h3" {{ block.shopify_attributes }}>{{ product.title | escape }}</h1>
+
+          {%- when 'badges' -%}
+            {%- liquid
+              assign badge_percent = 0
+              if product.compare_at_price > product.price
+                assign badge_percent = product.compare_at_price | minus: product.price | times: 100.0 | divided_by: product.compare_at_price | round
+              endif
+              assign badge_custom = product.metafields.custom.badge.value | strip | escape
+            -%}
+            {%- if product.available == false or badge_percent > 0 or badge_custom != blank -%}
+              <div class="product__badges" {{ block.shopify_attributes }}>
+                {%- if badge_custom != blank -%}
+                  <span class="product__badge product__badge--custom">{{ badge_custom }}</span>
+                {%- endif -%}
+                {%- if product.available == false -%}
+                  <span class="product__badge product__badge--sold-out">{{ 'products.card.sold_out' | t }}</span>
+                {%- elsif badge_percent > 0 -%}
+                  <span class="product__badge product__badge--sale">{{ 'products.card.sale_badge' | t: percent: badge_percent }}</span>
+                {%- endif -%}
+              </div>
+            {%- endif -%}
+          {%- when 'rating' -%}
+            {%- assign rating = product.metafields.reviews.rating.value -%}
+            {%- if rating != blank -%}
+              {%- assign rating_count = product.metafields.reviews.rating_count.value | default: 0 -%}
+              <div class="product__rating" {{ block.shopify_attributes }}>
+                {%- render 'rating-stars', rating: rating.rating, max: rating.scale_max -%}
+                <span class="product__rating-value" aria-hidden="true">{{ rating.rating | round: 1 }}</span>
+                {%- if rating_count > 0 -%}
+                  <a class="product__rating-link" href="#product-reviews">{{ 'products.product.reviews_count' | t: count: rating_count }}</a>
+                {%- endif -%}
+              </div>
+            {%- endif -%}
+          {%- when 'price' -%}
+            <div class="product__price" {{ block.shopify_attributes }} aria-live="polite">
+              {%- render 'product-price', variant: product.selected_or_first_available_variant, save_format: block.settings.save_format -%}
+              {%- if block.settings.note != blank -%}
+                <p class="product__price-note">{{ block.settings.note | escape }}</p>
+              {%- endif -%}
+            </div>
+          {%- when 'benefits' -%}
+            {%- assign benefits = product.metafields.custom.benefits.value -%}
+            {%- if benefits != blank -%}
+              <ul class="product__benefits" role="list" {{ block.shopify_attributes }}>
+                {%- for benefit in benefits limit: 4 -%}
+                  {%- if benefit.title.value == blank -%}{%- continue -%}{%- endif -%}
+                  <li class="product__benefit">
+                    <span class="product__benefit-icon">
+                      {%- if benefit.icon.value != blank -%}
+                        {{- benefit.icon.value | image_url: width: 48 | image_tag: loading: 'lazy', alt: '', width: 24, height: 24 -}}
+                      {%- else -%}
+                        {%- render 'icon', name: 'check' -%}
+                      {%- endif -%}
+                    </span>
+                    <span>{{ benefit.title.value | escape }}</span>
+                  </li>
+                {%- endfor -%}
+              </ul>
+            {%- endif -%}
+
+          {%- when 'variant_picker' -%}
+            <div class="product__picker" {{ block.shopify_attributes }}>
+              {{ 'component-size-guide.css' | asset_url | stylesheet_tag }}
+              {%- render 'variant-picker', product: product, section_id: section.id -%}
+            </div>
+
+          {%- when 'stock' -%}
+            <div class="product__stock" {{ block.shopify_attributes }}>
+              {%- render 'product-stock', variant: product.selected_or_first_available_variant, threshold: block.settings.low_stock_threshold, product: product, section_id: section.id -%}
+            </div>
+          {%- when 'bundles' -%}
+            {%- comment -%} Per product: the "Hide bundles" metafield (custom.hide_bundles) turns the bundle cards off. {%- endcomment -%}
+            {%- if product.metafields.custom.hide_bundles.value -%}{%- continue -%}{%- endif -%}
+            {%- assign bundle_variant = product.selected_or_first_available_variant -%}
+            <fieldset class="product-bundles" data-bundles {{ block.shopify_attributes }}>
+              <legend class="product-bundles__legend">{{ 'products.product.bundle_title' | t }}</legend>
+              {%- for n in (1..3) -%}
+                {%- liquid
+                  assign pct = 0
+                  assign tag = ''
+                  if n == 2
+                    assign pct = block.settings.bundle_2_percent
+                    assign tag = block.settings.bundle_2_label
+                  elsif n == 3
+                    assign pct = block.settings.bundle_3_percent
+                    assign tag = block.settings.bundle_3_label
+                  endif
+                  assign keep = 100 | minus: pct
+                  assign total = bundle_variant.price | times: n
+                  assign discounted = total | times: keep | divided_by: 100
+                  assign each_price = discounted | divided_by: n | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code
+                -%}
+                <label class="product-bundle product-bundle--{{ n }}" data-qty="{{ n }}" data-pct="{{ pct }}">
+                  {%- if tag != blank -%}
+                    <span class="product-bundle__tag">{{ tag | escape }}</span>
+                  {%- endif -%}
+                  <input class="product-bundle__input" type="radio" name="Bundle-{{ section.id }}" value="{{ n }}"{% if n == 1 %} checked{% endif %}>
+                  <span class="product-bundle__text">
+                    <span class="product-bundle__count">{{ 'products.product.bundle_pieces' | t: count: n }}</span>
+                    <span class="product-bundle__each" data-each data-label="{{ 'products.product.bundle_each' | t: price: '[price]' }}">{{ 'products.product.bundle_each' | t: price: each_price }}</span>
+                  </span>
+                  <span class="product-bundle__prices">
+                    {%- if pct > 0 -%}
+                      <s class="product-bundle__compare" data-compare>{{ total | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code }}</s>
+                    {%- endif -%}
+                    <span class="product-bundle__total" data-total>{{ discounted | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code }}</span>
+                    {%- if pct > 0 -%}
+                      <span class="product-bundle__save">{{ 'products.product.bundle_save' | t: percent: pct }}</span>
+                    {%- endif -%}
+                  </span>
+                </label>
+              {%- endfor -%}
+            </fieldset>
+          {%- when 'cross_sell' -%}
+            {%- liquid
+              assign cs_percent = settings.bundle_discount_percent | default: 0 | plus: 0
+              assign cs_target = nil
+              for c in product.collections
+                if c.metafields.custom.cross_sell_collection.value != blank
+                  assign cs_target = c.metafields.custom.cross_sell_collection.value
+                  break
+                endif
+              endfor
+            -%}
+            {%- if cs_percent > 0 and cs_target != blank -%}
+              <a class="product-cross" href="{{ cs_target.url }}" {{ block.shopify_attributes }}>
+                <span class="product-cross__thumb">
+                  {%- assign cs_image = cs_target.featured_image | default: cs_target.products.first.featured_image -%}
+                  {%- if cs_image != blank -%}
+                    {{- cs_image | image_url: width: 112 | image_tag: loading: 'lazy', alt: '', width: 56, height: 56 -}}
+                  {%- endif -%}
+                </span>
+                <span class="product-cross__text">
+                  <span class="product-cross__title">
+                    {{- 'products.product.cross_sell' | t: collection: cs_target.title }}
+                    <span class="product-cross__off">{{ 'products.product.cross_sell_off' | t: percent: cs_percent }}</span>
+                  </span>
+                  <span class="product-cross__sub">{{ 'products.product.cross_sell_sub' | t }}</span>
+                </span>
+                <span class="product-cross__cta" aria-hidden="true">{{ 'products.product.cross_sell_cta' | t }}</span>
+              </a>
+            {%- endif -%}
+
+          {%- when 'buy_buttons' -%}
+            <div class="product__buy" {{ block.shopify_attributes }}>
+              {%- render 'product-buy-buttons', product: product, section_id: section.id, show_dynamic_checkout: block.settings.show_dynamic_checkout, show_sticky: block.settings.show_sticky -%}
+            </div>
+
+          {%- when 'delivery' -%}
+            {%- liquid
+              comment
+                Per product: "Delivery days (fastest / slowest)" metafields override the block's store-wide numbers.
+              endcomment
+              assign d_min = product.metafields.custom.delivery_min_days.value | default: block.settings.min_days
+              assign d_max = product.metafields.custom.delivery_max_days.value | default: block.settings.max_days | at_least: d_min
+              if d_min == d_max
+                assign d_days = d_min | append: ''
+              else
+                assign d_days = d_min | append: '–' | append: d_max
+              endif
+            -%}
+            <div
+              class="product-delivery"
+              data-delivery
+              data-cutoff="{{ block.settings.cutoff_hour }}"
+              data-min="{{ d_min }}"
+              data-max="{{ d_max }}"
+              data-skip-friday="{{ block.settings.skip_friday }}"
+              data-countdown="{{ 'products.product.delivery_countdown_html' | t: time: '[time]', range: '[range]' }}"
+              data-later="{{ 'products.product.delivery_later_html' | t: range: '[range]' }}"
+              data-time="{{ 'products.product.delivery_time' | t: hours: '[h]', minutes: '[m]' }}"
+              {{ block.shopify_attributes }}
+            >
+              <p class="product-delivery__line">
+                {%- render 'icon', name: 'truck' -%}
+                <span data-delivery-text>{{ 'products.product.delivery_plain' | t: days: d_days }}</span>
+              </p>
+              {%- if block.settings.regions_note != blank -%}
+                <details class="product-delivery__regions">
+                  <summary>{%- render 'icon', name: 'clock' -%}{{ 'products.product.delivery_regions' | t }}</summary>
+                  <div class="product-delivery__note">{{ block.settings.regions_note }}</div>
+                </details>
+              {%- endif -%}
+            </div>
+            <script src="{{ 'component-delivery.js' | asset_url }}" type="module" defer></script>
+          {%- when 'trust' -%}
+            {%- capture trust_items -%}
+              {%- for n in (1..4) -%}
+                {%- assign trust_text_key = 'text_' | append: n -%}
+                {%- assign trust_icon_key = 'icon_' | append: n -%}
+                {%- assign trust_text = block.settings[trust_text_key] -%}
+                {%- if trust_text != blank -%}
+                  <li class="product-trust__item">
+                    {%- render 'icon', name: block.settings[trust_icon_key] -%}
+                    <span>{{ trust_text | escape }}</span>
+                  </li>
+                {%- endif -%}
+              {%- endfor -%}
+            {%- endcapture -%}
+            {%- if trust_items != blank -%}
+              <ul class="product-trust" role="list" {{ block.shopify_attributes }}>{{ trust_items }}</ul>
+            {%- endif -%}
+          {%- when 'accordion' -%}
+            {%- capture accordion_body -%}
+              {%- case block.settings.source -%}
+                {%- when 'description' -%}
+                  {{- product.description -}}
+                {%- when 'materials_care' -%}
+                  {%- if product.metafields.custom.materials_care != blank -%}{{- product.metafields.custom.materials_care | metafield_tag -}}{%- endif -%}
+                {%- when 'page' -%}
+                  {{- block.settings.page.content -}}
+                {%- when 'faq' -%}
+                  {%- for item in shop.metaobjects.faq_item.values limit: 10 -%}
+                    {%- if item.question.value != blank -%}
+                      <details class="product-faq">
+                        <summary>{{ item.question.value | escape }}</summary>
+                        <div class="product-faq__answer">{{ item.answer | metafield_tag }}</div>
+                      </details>
+                    {%- endif -%}
+                  {%- endfor -%}
+                {%- else -%}
+                  {{- block.settings.content -}}
+              {%- endcase -%}
+            {%- endcapture -%}
+            {%- if accordion_body != blank and block.settings.title != blank -%}
+              <details class="product-accordion" {{ block.shopify_attributes }}{% if block.settings.open %} open{% endif %}>
+                <summary class="product-accordion__summary">
+                  <span>{{ block.settings.title | escape }}</span>
+                  {%- render 'icon', name: 'plus' -%}
+                </summary>
+                <div class="product-accordion__body rte">{{ accordion_body }}</div>
+              </details>
+            {%- endif -%}
+          {%- when 'share' -%}
+            {%- assign share_text = product.title | append: ' ' | append: canonical_url | url_encode -%}
+            <div class="product-share" data-share {{ block.shopify_attributes }}>
+              <span class="product-share__label">{{ 'products.product.share' | t }}</span>
+              <a class="product-share__button" href="https://wa.me/?text={{ share_text }}" target="_blank" rel="noopener">
+                {%- render 'icon', name: 'whatsapp' -%}{{ 'products.product.share_whatsapp' | t }}<span class="visually-hidden"> {{ 'accessibility.opens_new_tab' | t }}</span>
+              </a>
+              <button type="button" class="product-share__button" data-copy="{{ canonical_url }}" data-copied="{{ 'products.product.share_copied' | t }}">
+                {%- render 'icon', name: 'share-2' -%}<span>{{ 'products.product.share_copy' | t }}</span>
+              </button>
+              <button type="button" class="product-share__button" data-native-share data-title="{{ product.title | escape }}" data-url="{{ canonical_url }}" hidden>
+                {{- 'products.product.share_more' | t -}}
+              </button>
+              <span class="visually-hidden" aria-live="polite" data-share-status></span>
+            </div>
+        {%- endcase -%}
+      {%- endfor -%}
+    </div>
+  </div>
+
+  {%- render 'product-variants-json', product: product -%}
+</product-info>
+
+<script src="{{ 'component-product.js' | asset_url }}" type="module" defer></script>
+<script src="{{ 'component-product-form.js' | asset_url }}" type="module" defer></script>
+
+{% schema %}
+{
+  "name": "t:sections.main_product.name",
+  "class": "section-main-product",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "group_media_by_color",
+      "label": "t:sections.main_product.settings.group_media_by_color.label",
+      "info": "t:sections.main_product.settings.group_media_by_color.info",
+      "default": true
+    }
+  ],
+  "max_blocks": 24,
+  "blocks": [
+    {
+      "type": "@app"
+    },
+    {
+      "type": "title",
+      "name": "t:sections.main_product.blocks.title.name",
+      "limit": 1,
+      "settings": []
+    },
+    {
+      "type": "badges",
+      "name": "t:sections.main_product.blocks.badges.name",
+      "limit": 1,
+      "settings": []
+    },
+    {
+      "type": "rating",
+      "name": "t:sections.main_product.blocks.rating.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:sections.main_product.blocks.rating.settings.help.content"
+        }
+      ]
+    },
+    {
+      "type": "price",
+      "name": "t:sections.main_product.blocks.price.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "select",
+          "id": "save_format",
+          "label": "t:sections.main_product.blocks.price.settings.save_format.label",
+          "options": [
+            {
+              "value": "amount",
+              "label": "t:sections.main_product.blocks.price.settings.save_format.options.amount"
+            },
+            {
+              "value": "percent",
+              "label": "t:sections.main_product.blocks.price.settings.save_format.options.percent"
+            }
+          ],
+          "default": "amount"
+        },
+        {
+          "type": "text",
+          "id": "note",
+          "label": "t:sections.main_product.blocks.price.settings.note.label",
+          "info": "t:sections.main_product.blocks.price.settings.note.info",
+          "default": "t:sections.main_product.defaults.price_note"
+        }
+      ]
+    },
+    {
+      "type": "benefits",
+      "name": "t:sections.main_product.blocks.benefits.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:sections.main_product.blocks.benefits.settings.help.content"
+        }
+      ]
+    },
+    {
+      "type": "variant_picker",
+      "name": "t:sections.main_product.blocks.variant_picker.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:sections.main_product.blocks.variant_picker.settings.help.content"
+        }
+      ]
+    },
+    {
+      "type": "stock",
+      "name": "t:sections.main_product.blocks.stock.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "range",
+          "id": "low_stock_threshold",
+          "label": "t:sections.main_product.blocks.stock.settings.low_stock_threshold.label",
+          "info": "t:sections.main_product.blocks.stock.settings.low_stock_threshold.info",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "default": 3
+        }
+      ]
+    },
+    {
+      "type": "bundles",
+      "name": "t:sections.main_product.blocks.bundles.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:sections.main_product.blocks.bundles.settings.help.content"
+        },
+        {
+          "type": "range",
+          "id": "bundle_2_percent",
+          "label": "t:sections.main_product.blocks.bundles.settings.bundle_2_percent.label",
+          "info": "t:sections.main_product.blocks.bundles.settings.bundle_2_percent.info",
+          "min": 0,
+          "max": 50,
+          "step": 1,
+          "unit": "t:sections.main_product.blocks.bundles.settings.unit",
+          "default": 15
+        },
+        {
+          "type": "text",
+          "id": "bundle_2_label",
+          "label": "t:sections.main_product.blocks.bundles.settings.bundle_2_label.label",
+          "info": "t:sections.main_product.blocks.bundles.settings.bundle_label_info",
+          "default": "t:sections.main_product.defaults.bundle_2_label"
+        },
+        {
+          "type": "range",
+          "id": "bundle_3_percent",
+          "label": "t:sections.main_product.blocks.bundles.settings.bundle_3_percent.label",
+          "info": "t:sections.main_product.blocks.bundles.settings.bundle_3_percent.info",
+          "min": 0,
+          "max": 50,
+          "step": 1,
+          "unit": "t:sections.main_product.blocks.bundles.settings.unit",
+          "default": 20
+        },
+        {
+          "type": "text",
+          "id": "bundle_3_label",
+          "label": "t:sections.main_product.blocks.bundles.settings.bundle_3_label.label",
+          "info": "t:sections.main_product.blocks.bundles.settings.bundle_label_info",
+          "default": "t:sections.main_product.defaults.bundle_3_label"
+        }
+      ]
+    },
+    {
+      "type": "cross_sell",
+      "name": "t:sections.main_product.blocks.cross_sell.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:sections.main_product.blocks.cross_sell.settings.help.content"
+        }
+      ]
+    },
+    {
+      "type": "buy_buttons",
+      "name": "t:sections.main_product.blocks.buy_buttons.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "checkbox",
+          "id": "show_dynamic_checkout",
+          "label": "t:sections.main_product.blocks.buy_buttons.settings.show_dynamic_checkout.label",
+          "info": "t:sections.main_product.blocks.buy_buttons.settings.show_dynamic_checkout.info",
+          "default": true
+        },
+        {
+          "type": "checkbox",
+          "id": "show_sticky",
+          "label": "t:sections.main_product.blocks.buy_buttons.settings.show_sticky.label",
+          "info": "t:sections.main_product.blocks.buy_buttons.settings.show_sticky.info",
+          "default": true
+        }
+      ]
+    },
+    {
+      "type": "delivery",
+      "name": "t:sections.main_product.blocks.delivery.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "range",
+          "id": "cutoff_hour",
+          "label": "t:sections.main_product.blocks.delivery.settings.cutoff_hour.label",
+          "info": "t:sections.main_product.blocks.delivery.settings.cutoff_hour.info",
+          "min": 0,
+          "max": 23,
+          "step": 1,
+          "unit": "t:sections.main_product.blocks.delivery.settings.hour_unit",
+          "default": 0
+        },
+        {
+          "type": "range",
+          "id": "min_days",
+          "label": "t:sections.main_product.blocks.delivery.settings.min_days.label",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "t:sections.main_product.blocks.delivery.settings.day_unit",
+          "default": 2
+        },
+        {
+          "type": "range",
+          "id": "max_days",
+          "label": "t:sections.main_product.blocks.delivery.settings.max_days.label",
+          "info": "t:sections.main_product.blocks.delivery.settings.max_days.info",
+          "min": 1,
+          "max": 30,
+          "step": 1,
+          "unit": "t:sections.main_product.blocks.delivery.settings.day_unit",
+          "default": 2
+        },
+        {
+          "type": "checkbox",
+          "id": "skip_friday",
+          "label": "t:sections.main_product.blocks.delivery.settings.skip_friday.label",
+          "info": "t:sections.main_product.blocks.delivery.settings.skip_friday.info",
+          "default": true
+        },
+        {
+          "type": "richtext",
+          "id": "regions_note",
+          "label": "t:sections.main_product.blocks.delivery.settings.regions_note.label",
+          "info": "t:sections.main_product.blocks.delivery.settings.regions_note.info",
+          "default": "t:sections.main_product.defaults.regions_note"
+        }
+      ]
+    },
+    {
+      "type": "trust",
+      "name": "t:sections.main_product.blocks.trust.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "header",
+          "content": "t:sections.main_product.blocks.trust.settings.item_header_1"
+        },
+        {
+          "type": "select",
+          "id": "icon_1",
+          "label": "t:sections.main_product.blocks.trust.settings.icon.label",
+          "options": [
+            {
+              "value": "banknote",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.banknote"
+            },
+            {
+              "value": "truck",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.truck"
+            },
+            {
+              "value": "rotate-ccw",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.rotate_ccw"
+            },
+            {
+              "value": "shield-check",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.shield_check"
+            },
+            {
+              "value": "package",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.package"
+            },
+            {
+              "value": "award",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.award"
+            },
+            {
+              "value": "clock",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.clock"
+            },
+            {
+              "value": "tag",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.tag"
+            }
+          ],
+          "default": "banknote"
+        },
+        {
+          "type": "text",
+          "id": "text_1",
+          "label": "t:sections.main_product.blocks.trust.settings.text.label",
+          "info": "t:sections.main_product.blocks.trust.settings.text.info",
+          "default": "t:sections.main_product.defaults.trust_1"
+        },
+        {
+          "type": "header",
+          "content": "t:sections.main_product.blocks.trust.settings.item_header_2"
+        },
+        {
+          "type": "select",
+          "id": "icon_2",
+          "label": "t:sections.main_product.blocks.trust.settings.icon.label",
+          "options": [
+            {
+              "value": "banknote",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.banknote"
+            },
+            {
+              "value": "truck",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.truck"
+            },
+            {
+              "value": "rotate-ccw",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.rotate_ccw"
+            },
+            {
+              "value": "shield-check",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.shield_check"
+            },
+            {
+              "value": "package",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.package"
+            },
+            {
+              "value": "award",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.award"
+            },
+            {
+              "value": "clock",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.clock"
+            },
+            {
+              "value": "tag",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.tag"
+            }
+          ],
+          "default": "truck"
+        },
+        {
+          "type": "text",
+          "id": "text_2",
+          "label": "t:sections.main_product.blocks.trust.settings.text.label",
+          "info": "t:sections.main_product.blocks.trust.settings.text.info",
+          "default": "t:sections.main_product.defaults.trust_2"
+        },
+        {
+          "type": "header",
+          "content": "t:sections.main_product.blocks.trust.settings.item_header_3"
+        },
+        {
+          "type": "select",
+          "id": "icon_3",
+          "label": "t:sections.main_product.blocks.trust.settings.icon.label",
+          "options": [
+            {
+              "value": "banknote",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.banknote"
+            },
+            {
+              "value": "truck",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.truck"
+            },
+            {
+              "value": "rotate-ccw",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.rotate_ccw"
+            },
+            {
+              "value": "shield-check",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.shield_check"
+            },
+            {
+              "value": "package",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.package"
+            },
+            {
+              "value": "award",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.award"
+            },
+            {
+              "value": "clock",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.clock"
+            },
+            {
+              "value": "tag",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.tag"
+            }
+          ],
+          "default": "rotate-ccw"
+        },
+        {
+          "type": "text",
+          "id": "text_3",
+          "label": "t:sections.main_product.blocks.trust.settings.text.label",
+          "info": "t:sections.main_product.blocks.trust.settings.text.info",
+          "default": "t:sections.main_product.defaults.trust_3"
+        },
+        {
+          "type": "header",
+          "content": "t:sections.main_product.blocks.trust.settings.item_header_4"
+        },
+        {
+          "type": "select",
+          "id": "icon_4",
+          "label": "t:sections.main_product.blocks.trust.settings.icon.label",
+          "options": [
+            {
+              "value": "banknote",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.banknote"
+            },
+            {
+              "value": "truck",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.truck"
+            },
+            {
+              "value": "rotate-ccw",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.rotate_ccw"
+            },
+            {
+              "value": "shield-check",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.shield_check"
+            },
+            {
+              "value": "package",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.package"
+            },
+            {
+              "value": "award",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.award"
+            },
+            {
+              "value": "clock",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.clock"
+            },
+            {
+              "value": "tag",
+              "label": "t:sections.main_product.blocks.trust.settings.icon_options.tag"
+            }
+          ],
+          "default": "shield-check"
+        },
+        {
+          "type": "text",
+          "id": "text_4",
+          "label": "t:sections.main_product.blocks.trust.settings.text.label",
+          "info": "t:sections.main_product.blocks.trust.settings.text.info"
+        }
+      ]
+    },
+    {
+      "type": "accordion",
+      "name": "t:sections.main_product.blocks.accordion.name",
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "t:sections.main_product.blocks.accordion.settings.title.label",
+          "default": "t:sections.main_product.defaults.accordion_title"
+        },
+        {
+          "type": "select",
+          "id": "source",
+          "label": "t:sections.main_product.blocks.accordion.settings.source.label",
+          "info": "t:sections.main_product.blocks.accordion.settings.source.info",
+          "options": [
+            {
+              "value": "description",
+              "label": "t:sections.main_product.blocks.accordion.settings.source.options.description"
+            },
+            {
+              "value": "materials_care",
+              "label": "t:sections.main_product.blocks.accordion.settings.source.options.materials_care"
+            },
+            {
+              "value": "page",
+              "label": "t:sections.main_product.blocks.accordion.settings.source.options.page"
+            },
+            {
+              "value": "faq",
+              "label": "t:sections.main_product.blocks.accordion.settings.source.options.faq"
+            },
+            {
+              "value": "custom",
+              "label": "t:sections.main_product.blocks.accordion.settings.source.options.custom"
+            }
+          ],
+          "default": "custom"
+        },
+        {
+          "type": "page",
+          "id": "page",
+          "label": "t:sections.main_product.blocks.accordion.settings.page.label",
+          "info": "t:sections.main_product.blocks.accordion.settings.page.info"
+        },
+        {
+          "type": "richtext",
+          "id": "content",
+          "label": "t:sections.main_product.blocks.accordion.settings.content.label"
+        },
+        {
+          "type": "checkbox",
+          "id": "open",
+          "label": "t:sections.main_product.blocks.accordion.settings.open.label",
+          "info": "t:sections.main_product.blocks.accordion.settings.open.info",
+          "default": false
+        }
+      ]
+    },
+    {
+      "type": "share",
+      "name": "t:sections.main_product.blocks.share.name",
+      "limit": 1,
+      "settings": []
+    }
+  ]
+}
+{% endschema %}

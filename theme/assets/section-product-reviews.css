@@ -1,0 +1,87 @@
+/*
+ * Product reviews: the theme around the reviews app's widget. Judge.me's own classes (.jdgm-*) are restyled here
+ * only, so the widget matches the theme: ink stars, Volt histogram bars on carbon, Archivo headings, theme buttons,
+ * a photo grid with radius 16. Loaded only by sections/product-reviews.liquid.
+ */
+
+.product-reviews {
+  padding-block: 48px;
+  scroll-margin-block-start: calc(var(--header-height, 64px) + 16px);
+
+  @media (min-width: 1024px) {
+    padding-block: 64px;
+  }
+}
+
+.product-reviews__heading {
+  margin: 0 0 24px;
+}
+
+.product-reviews__hint {
+  padding: 24px;
+  border: 1px dashed var(--color-fog);
+  border-radius: var(--radius-card);
+  color: var(--color-concrete);
+}
+
+.product-reviews .jdgm-widget {
+  font-family: var(--font-body);
+  color: var(--color-ink);
+}
+
+.product-reviews .jdgm-star,
+.product-reviews .jdgm-rev__rating .jdgm-star {
+  color: var(--color-ink) !important;
+}
+
+.product-reviews .jdgm-rev-widg__title,
+.product-reviews .jdgm-rev__title {
+  font-family: var(--font-heading);
+  font-weight: 900;
+  font-stretch: 125%;
+  text-transform: uppercase;
+}
+
+.product-reviews .jdgm-histogram__bar {
+  border-radius: var(--radius-pill);
+  background: var(--color-carbon);
+}
+
+.product-reviews .jdgm-histogram__bar-content {
+  border-radius: var(--radius-pill);
+  background: var(--color-volt) !important;
+}
+
+.product-reviews .jdgm-write-rev-link,
+.product-reviews .jdgm-paginate__load-more,
+.product-reviews .jdgm-submit-rev {
+  min-block-size: 48px;
+  padding: 0 28px !important;
+  border: 1.5px solid var(--color-ink) !important;
+  border-radius: var(--radius-pill) !important;
+  font-family: var(--font-body);
+  font-size: 14px !important;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-paper) !important;
+  background: var(--color-ink) !important;
+}
+
+.product-reviews .jdgm-rev {
+  padding-block: 20px;
+  border-block-start: 1px solid var(--color-fog);
+}
+
+.product-reviews .jdgm-rev__pics,
+.product-reviews .jdgm-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 8px;
+}
+
+.product-reviews .jdgm-rev__pic-img,
+.product-reviews .jdgm-gallery__thumbnail {
+  border-radius: var(--radius-card);
+  object-fit: cover;
+}

@@ -1,0 +1,43 @@
+{%- comment -%}
+  Quick view, fetched by component-quick-view.js as product.url + '?section_id=quick-view' and shown in a dialog. No
+  presets: it cannot be added in the theme editor. Renders the first 5 images (scroll-snap), title, price, the same
+  variant picker and buy buttons as the product page (snippets), and a "View full details" link. <product-info> and
+  the variants JSON make component-product.js drive it exactly like the product page (without touching the address).
+{%- endcomment -%}
+{%- if product != blank -%}
+  {{ 'section-main-product.css' | asset_url | stylesheet_tag }}
+  {{ 'component-size-guide.css' | asset_url | stylesheet_tag }}
+  <product-info class="quick-view" id="ProductInfo-{{ section.id }}" data-section-id="{{ section.id }}" data-product-id="{{ product.id }}" data-url="{{ product.url }}" data-handle="{{ product.handle }}">
+    <button type="button" class="quick-view__close" data-qv-close aria-label="{{ 'products.quick_view.close' | t }}">
+      {%- render 'icon', name: 'x' -%}
+    </button>
+    <div class="quick-view__layout">
+      <ul class="quick-view__media" role="list">
+        {%- for media in product.media limit: 5 -%}
+          <li class="quick-view__slide">
+            {%- render 'responsive-image', image: media, sizes: '(min-width: 1024px) 440px, 100vw', widths: '360,540,720,900', class: 'quick-view__image', loading: 'eager' -%}
+          </li>
+        {%- else -%}
+          <li class="quick-view__slide">{{ 'product-1' | placeholder_svg_tag: 'quick-view__image' }}</li>
+        {%- endfor -%}
+      </ul>
+      <div class="quick-view__info product__info">
+        <h2 class="quick-view__title text-h4" id="QuickViewTitle">{{ product.title | escape }}</h2>
+        <div class="product__price" aria-live="polite">
+          {%- render 'product-price', variant: product.selected_or_first_available_variant -%}
+        </div>
+        {%- render 'variant-picker', product: product, section_id: section.id -%}
+        {%- render 'product-buy-buttons', product: product, section_id: section.id, show_dynamic_checkout: false, show_sticky: false -%}
+        <a class="quick-view__details" href="{{ product.url }}">{{ 'products.quick_view.details' | t }}</a>
+      </div>
+    </div>
+    {%- render 'product-variants-json', product: product -%}
+  </product-info>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.quick_view.name",
+  "settings": []
+}
+{% endschema %}

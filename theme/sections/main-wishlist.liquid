@@ -1,0 +1,57 @@
+{%- comment -%}
+  Wishlist page (/pages/wishlist): the page title (h1) and the saved products. The list lives in the browser
+  (localStorage "demo:wishlist", kept by assets/wishlist.js); component-wishlist-page.js fetches each card through
+  sections/product-card-render.liquid, 6 at a time, and removes a card when its heart is turned off. Empty: a heart,
+  a message and a button (setting). Needs Theme settings → Features → Wishlist on.
+{%- endcomment -%}
+{%- liquid
+  assign page_heading = page.title
+  if page_heading == blank
+    assign page_heading = 'wishlist.page_title' | t
+  endif
+-%}
+{{ 'section-main-collection.css' | asset_url | stylesheet_tag }}
+
+<div class="wishlist-page container">
+  <h1 class="wishlist-page__title text-h2 visually-hidden">{{ page_heading | escape }}</h1>
+  {%- if settings.enable_wishlist -%}
+    <wishlist-page class="wishlist-page__body" data-product-cards>
+      <p class="visually-hidden" role="status" data-status data-removed="{{ 'wishlist.removed' | t }}"></p>
+      <ul class="product-grid" role="list" data-list></ul>
+      <div class="collection-empty wishlist-page__empty" data-empty hidden>
+        <span class="collection-empty__icon" aria-hidden="true">{% render 'icon', name: 'heart' %}</span>
+        <h2 class="collection-empty__title text-h3">{{ 'wishlist.empty_title' | t }}</h2>
+        <p class="collection-empty__text">{{ 'wishlist.empty_text' | t }}</p>
+        {%- if section.settings.button_link != blank -%}
+          <div class="collection-empty__actions">
+            <a class="collection-btn" href="{{ section.settings.button_link }}">{{ section.settings.button_label | escape }}</a>
+          </div>
+        {%- endif -%}
+      </div>
+    </wishlist-page>
+    <script src="{{ 'component-wishlist-page.js' | asset_url }}" type="module" defer></script>
+    <script src="{{ 'component-product-form.js' | asset_url }}" type="module" defer></script>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.main_wishlist.name",
+  "class": "section-main-wishlist",
+  "settings": [
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "t:sections.main_wishlist.settings.button_label.label",
+      "default": "t:sections.main_wishlist.defaults.button_label"
+    },
+    {
+      "type": "url",
+      "id": "button_link",
+      "label": "t:sections.main_wishlist.settings.button_link.label",
+      "info": "t:sections.main_wishlist.settings.button_link.info",
+      "default": "/collections/all"
+    }
+  ]
+}
+{% endschema %}

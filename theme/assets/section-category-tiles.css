@@ -1,0 +1,508 @@
+/*
+ * Category tiles (Penpot HP/05). Phone first: header row (eyebrow + h2); below 1024px tiles 1-2 share a row and
+ * tile 3 sits centred below at the same width (see the block before States); a single tile is 358 / 420 full width.
+ * 1024px: "Shop all" joins the heading row, two 628 / 640 tiles side by side (one tile spans the row at 2 / 1).
+ * Inside a tile the photo (.category-tile__media, z -1), the bottom scrim (::before), the hover darkening (::after)
+ * and the glass label (z 1) stack in that order. Per tile media: --tile-focal / --tile-focal-mobile (only when the
+ * owner set a focal point; unset, a portrait photo shows its upper part). The label is Penpot's two rows: the title
+ * across the full width, then the meta line beside the explore group, which rises into the title row's lower edge.
+ * The title scales with the tile (container query units) so ACCESSORIES stays on one line from 1024px up.
+ * Hover (pointer devices) and keyboard focus share one look; every transition sits in the no-preference block.
+ */
+
+.category-tiles {
+  --tiles-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --tiles-dur-zoom: 700ms;
+  --tiles-dur-fade: 300ms;
+  /* Block padding: .section-rhythm (base.css), from the section's spacing settings. */
+}
+
+/* ---------- Header row: eyebrow over the heading, "Shop all" on the heading row from 1024px ---------- */
+
+.category-tiles__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 24px;
+  row-gap: 8px;
+  margin-block-end: 14px;
+
+  @media (min-width: 1024px) {
+    row-gap: 12px;
+    margin-block-end: 28px;
+  }
+}
+
+/* Only the link set: the link shows from 1024px, so the row does too (no empty row on phones). */
+.category-tiles__header--link-only {
+  display: none;
+
+  @media (min-width: 1024px) {
+    display: grid;
+  }
+}
+
+/* Ink at 55% on white is #737373 (4.7:1). */
+.category-tiles__eyebrow {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: color-mix(in srgb, var(--color-ink) 55%, transparent);
+}
+
+.category-tiles__heading {
+  grid-column: 1;
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+/* Penpot: 16px arrow 8px after the text, a 2px Volt line 6px under it (a line, never Volt text on white). */
+.category-tiles__link {
+  position: relative;
+  display: none;
+  grid-column: 2;
+  align-items: center;
+  justify-self: end;
+  gap: 8px;
+  padding-block-end: 6px;
+  border-block-end: 2px solid var(--color-volt);
+  color: var(--color-ink);
+  text-decoration: none;
+
+  /* 44px touch target around a short text link. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -12px -4px;
+  }
+
+  @media (min-width: 1024px) {
+    display: inline-flex;
+  }
+}
+
+.category-tiles__arrow svg {
+  display: block;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* ---------- Grid ---------- */
+
+/* [role='list'] outranks base.css's ul[role='list'] reset. */
+.category-tiles__grid[role='list'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+
+.category-tiles__grid--single[role='list'] {
+  @media (min-width: 1024px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Three tiles (three categories): one row of three from 1024px, each tile keeping
+   the Penpot 628 / 640 shape at a third of the row; the title already scales with the tile (cqi). */
+.category-tiles__grid--triple[role='list'] {
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.category-tiles__item {
+  min-inline-size: 0;
+}
+
+/* ---------- Tile ---------- */
+
+.category-tile {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  container: category-tile / inline-size;
+  aspect-ratio: 358 / 420;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  color: var(--color-paper);
+  text-decoration: none;
+  background: var(--color-ink);
+
+  @media (min-width: 1024px) {
+    aspect-ratio: 628 / 640;
+  }
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* Penpot bottom scrim: transparent to black .6 over the lower 55% (231 / 420, 352 / 640). */
+  &::before {
+    inset-block-start: auto;
+    block-size: 55%;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.6));
+  }
+
+  /* Hover darkening: black .35, faded in. */
+  &::after {
+    background: rgb(0 0 0 / 0.35);
+    opacity: 0;
+  }
+}
+
+/* One tile keeps the 640px row height across the whole container. */
+.category-tiles__grid--single .category-tile {
+  @media (min-width: 1024px) {
+    aspect-ratio: 2 / 1;
+  }
+}
+
+.category-tile__media {
+  --tile-position: var(--tile-focal, 50% 20%);
+
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+
+  > picture {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}
+
+/* The mobile image keeps its own focal point below 1024px. Unset (50% 50% reads as unset), 50% 20%: only a photo
+   taller than the tile moves vertically, and the stand-in portrait keeps its cap in view. */
+.category-tile__media--art {
+  --tile-position: var(--tile-focal-mobile, 50% 20%);
+
+  @media (min-width: 1024px) {
+    --tile-position: var(--tile-focal, 50% 20%);
+  }
+}
+
+.category-tile__image,
+.category-tile__placeholder {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.category-tile__image {
+  object-fit: cover;
+}
+
+.category-tile__placeholder {
+  fill: rgb(255 255 255 / 0.2);
+}
+
+/* ---------- Glass label ---------- */
+
+/* One blur layer. Penpot's 1px inside border is a real border with the fills clipped to the padding box, so the
+   padding is Penpot's less that 1px (326 x 92 below 1024px, 580 x 120 from 1024px). Vertical rhythm follows Penpot's
+   glyphs, not its text boxes: the caps sit 18 / 26px under the label top and the meta line ends 14 / 18px above the
+   bottom, so the explore circle clears the title's baseline even when the title runs over it (ACCESSORIES). The hover look (fill .16,
+   border .40) is ::before over the resting .12 fill and .28 border: .12 + .045 x .88 and .28 + .17 x .72. */
+.category-tile__label {
+  position: absolute;
+  inset-inline: 16px;
+  inset-block-end: 16px;
+  z-index: 1;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 20px 16px;
+  padding-block: 13px;
+  padding-inline: 17px 15px;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: var(--radius-card);
+  background:
+    linear-gradient(rgb(255 255 255 / 0.18), transparent 50%) padding-box,
+    rgb(255 255 255 / 0.12) padding-box;
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+
+  @media (min-width: 1024px) {
+    inset-inline: 24px;
+    inset-block-end: 24px;
+    row-gap: 18px;
+    padding-block: 17px;
+    padding-inline: 27px;
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border: 1px solid rgb(255 255 255 / 0.17);
+    border-radius: inherit;
+    background: rgb(255 255 255 / 0.045) padding-box;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* Penpot 28px under 1024px and 48px on the 628px tile; scales with the tile (7.82 / 7.64 cqi) in between. */
+.category-tile__title {
+  grid-column: 1 / -1;
+  font-family: var(--font-heading);
+  font-weight: 900;
+  font-stretch: 125%;
+  font-size: clamp(20px, 7.82cqi, 28px);
+  line-height: 1;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+
+  @media (min-width: 1024px) {
+    font-size: clamp(28px, 7.64cqi, 48px);
+  }
+}
+
+.category-tile__meta {
+  grid-column: 1;
+  min-inline-size: 0;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.02em;
+  color: var(--color-paper); /* full white: 0.7 over a light photo fell to ~3.7:1 */
+
+  @media (min-width: 1024px) {
+    font-size: 13px;
+    line-height: 18px;
+  }
+}
+
+/* ---------- Explore: label (desktop) + arrow circle ---------- */
+
+/* Row 2, column 2, bottom-aligned with the meta line; the negative margin lets the circle (32 / 40px) rise into
+   the title row so the row stays the meta line's height (Penpot 92 / 120px labels). */
+.category-tile__explore {
+  display: flex;
+  grid-area: 2 / 2;
+  align-items: center;
+  gap: 14px;
+  margin-block-start: -16px;
+
+  @media (min-width: 1024px) {
+    margin-block-start: -22px;
+  }
+}
+
+.category-tile__explore-label {
+  display: none;
+
+  @media (min-width: 1024px) {
+    display: block;
+  }
+}
+
+.category-tile__circle {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 50%;
+  color: var(--color-ink);
+  background: var(--color-paper);
+
+  @media (min-width: 1024px) {
+    inline-size: 40px;
+    block-size: 40px;
+  }
+
+  /* Volt fill behind the ink arrow (Volt is never the text colour here). */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--color-volt);
+    opacity: 0;
+  }
+
+  .icon {
+    inline-size: 16px;
+    block-size: 16px;
+    stroke-width: 1.75;
+
+    @media (min-width: 1024px) {
+      inline-size: 18px;
+      block-size: 18px;
+    }
+  }
+}
+
+/* ---------- Below 1024px: tiles 1-2 share a row, tile 3 centred below (desktop rules above stay untouched) ---------- */
+
+/* By position, not by name: two tiles side by side (12px gap); a third spans the row but keeps one column's width,
+   centred. Two visible tiles simply share the row; one tile keeps the full-width Penpot 358 / 420 shape (--single).
+   Phones: 3:4 tiles (~158 x 211 at 360px, ~173 x 231 at 390px); tablets keep the 358 / 420 shape at ~360px wide. */
+@media (max-width: 1023px) {
+  .category-tiles__grid[role='list']:not(.category-tiles__grid--single) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+
+    .category-tile {
+      aspect-ratio: 3 / 4;
+
+      @media (min-width: 750px) {
+        aspect-ratio: 358 / 420;
+      }
+    }
+  }
+
+  .category-tiles__item:nth-child(3) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    inline-size: calc((100% - 12px) / 2);
+  }
+
+  /* The "Explore" text joins the arrow wherever the label has the room (tablets, a full-width tile). */
+  @container category-tile (min-width: 300px) {
+    .category-tile__explore-label {
+      display: block;
+    }
+  }
+
+  /* Phone tiles (under 300px): the same label, fitted. 8px insets and 9-10px padding leave the title the tile width
+     less 38px, and the title scales with it so ACCESSORIES (9.5x its size wide) and a two-word title stay on one line:
+     ~12.5px at 360px, ~14px at 390px. The meta line keeps two lines (the full text stays for screen readers); the
+     arrow circle is 28px. */
+  @container category-tile (max-width: 299px) {
+    .category-tile__label {
+      inset-inline: 8px;
+      inset-block-end: 8px;
+      gap: 8px;
+      padding: 9px 9px 9px 10px;
+      border-radius: 12px;
+    }
+
+    .category-tile__title {
+      font-size: clamp(11px, calc((100cqi - 38px) / 9.8), 22px);
+    }
+
+    .category-tile__meta {
+      display: -webkit-box;
+      overflow: hidden;
+      font-size: 11px;
+      line-height: 14px;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .category-tile__explore {
+      align-self: end;
+      margin-block-start: 0;
+    }
+
+    .category-tile__circle {
+      inline-size: 28px;
+      block-size: 28px;
+
+      .icon {
+        inline-size: 14px;
+        block-size: 14px;
+      }
+    }
+  }
+}
+
+/* ---------- States: hover (pointer devices only, so touch never sticks) and keyboard focus ---------- */
+
+.category-tile:focus-visible {
+  &::after,
+  .category-tile__label::before,
+  .category-tile__circle::before {
+    opacity: 1;
+  }
+
+  .category-tile__media {
+    transform: scale(1.06);
+  }
+
+  .category-tile__explore {
+    transform: translateX(8px);
+  }
+
+  .category-tile__circle .icon {
+    transform: rotate(-45deg);
+  }
+}
+
+@media (hover: hover) {
+  .category-tile:hover {
+    &::after,
+    .category-tile__label::before,
+    .category-tile__circle::before {
+      opacity: 1;
+    }
+
+    .category-tile__media {
+      transform: scale(1.06);
+    }
+
+    .category-tile__explore {
+      transform: translateX(8px);
+    }
+
+    .category-tile__circle .icon {
+      transform: rotate(-45deg);
+    }
+  }
+}
+
+/* ---------- Fallbacks ---------- */
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .category-tile__label {
+    background: rgb(13 13 13 / 0.72) padding-box;
+  }
+}
+
+/* The tile and its glass keep an edge; focus keeps base.css's transparent outline, which forced colours draw. */
+@media (forced-colors: active) {
+  .category-tile,
+  .category-tile__label,
+  .category-tile__circle {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* ---------- Motion (transform / opacity only, never without a no-preference) ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .category-tile__media {
+    transition: transform var(--tiles-dur-zoom) var(--tiles-ease);
+  }
+
+  .category-tile::after,
+  .category-tile__label::before,
+  .category-tile__circle::before {
+    transition: opacity var(--tiles-dur-fade) var(--tiles-ease);
+  }
+
+  .category-tile__explore,
+  .category-tile__circle .icon {
+    transition: transform var(--tiles-dur-fade) var(--tiles-ease);
+  }
+}

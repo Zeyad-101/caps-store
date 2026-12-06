@@ -1,0 +1,56 @@
+{% doc %}
+  Free-shipping progress block for the cart drawer: a message plus a 4px track whose Volt fill is
+  `transform: scaleX(var(--progress))`. All maths is in cents: the threshold setting (store currency units) is
+  multiplied by 100 and compared with cart.total_price. The block is hidden when the threshold is 0 or blank.
+  <cart-drawer> keeps this element across re-renders (data-keep, see assets/component-cart.js) so the live region announces the new
+  message and the fill animates from its old width.
+
+  @example
+  {% render 'cart-free-shipping' %}
+{% enddoc %}
+
+{%- capture visible_count %}{% render 'cart-count' %}{% endcapture -%}
+{%- liquid
+  assign visible_count = visible_count | plus: 0
+  assign threshold_cents = settings.free_shipping_threshold | times: 100
+  assign shipping_state = 'idle'
+  assign ratio = 0
+  if threshold_cents > 0
+    if visible_count == 0
+      assign shipping_state = 'empty'
+    elsif cart.total_price >= threshold_cents
+      assign shipping_state = 'unlocked'
+      assign ratio = 1
+    else
+      assign shipping_state = 'progress'
+      assign ratio = cart.total_price | times: 1.0 | divided_by: threshold_cents | round: 4
+    endif
+    assign remaining_cents = threshold_cents | minus: cart.total_price
+    assign remaining_money = remaining_cents | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code
+    assign threshold_money = threshold_cents | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code
+  endif
+-%}
+
+{%- if threshold_cents > 0 -%}
+  <div
+    class="cart-shipping"
+    data-shipping
+    data-keep="shipping"
+    data-state="{{ shipping_state }}"
+    style="--progress: {{ ratio }}"
+  >
+    <p class="cart-shipping__message" aria-live="polite" data-patch="shipping-message">
+      {%- if shipping_state == 'unlocked' -%}
+        <span class="cart-shipping__check">{% render 'icon', name: 'check' %}</span>
+        <span>{{ 'cart.drawer.shipping_unlocked_html' | t }}</span>
+      {%- elsif shipping_state == 'progress' -%}
+        <span>{{ 'cart.drawer.shipping_away_html' | t: amount: remaining_money }}</span>
+      {%- else -%}
+        <span>{{ 'cart.drawer.shipping_over' | t: amount: threshold_money }}</span>
+      {%- endif -%}
+    </p>
+    <div class="cart-shipping__track" aria-hidden="true">
+      <div class="cart-shipping__fill"></div>
+    </div>
+  </div>
+{%- endif -%}

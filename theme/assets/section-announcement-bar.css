@@ -1,0 +1,388 @@
+/*
+ * Announcement bar: marquee (h36 / h40) and countdown (h64 / h72). Penpot HP/01.
+ * Colours arrive as --announcement-bg / --announcement-fg from the section settings.
+ * Mobile is the base; desktop starts at 750px.
+ */
+
+.announcement-bar {
+  --announcement-gap: 16px;
+  --announcement-fade: 32px;
+
+  background: var(--announcement-bg, var(--color-ink));
+  color: var(--announcement-fg, var(--color-volt));
+
+  @media (min-width: 750px) {
+    --announcement-gap: 24px;
+    --announcement-fade: 96px;
+  }
+}
+
+.announcement {
+  position: relative;
+  display: block;
+}
+
+/* ---------- Marquee ---------- */
+
+.announcement--marquee {
+  block-size: 36px;
+
+  @media (min-width: 750px) {
+    block-size: 40px;
+  }
+}
+
+.announcement__mask {
+  block-size: 100%;
+  overflow: hidden;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--announcement-fade),
+    #000 calc(100% - var(--announcement-fade)),
+    transparent
+  );
+}
+
+.announcement__scroller {
+  display: flex;
+  align-items: center;
+  inline-size: max-content;
+  block-size: 100%;
+  animation: announcement-scroll var(--marquee-duration, 40s) linear infinite;
+  will-change: transform;
+}
+
+.announcement--marquee:hover .announcement__scroller,
+.announcement--marquee:focus-within .announcement__scroller {
+  animation-play-state: paused;
+}
+
+.announcement__track {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--announcement-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  /* Trailing gap so the seam between the two copies matches the gap between items. */
+  &::after {
+    content: '';
+  }
+}
+
+.announcement__item {
+  display: flex;
+  align-items: center;
+  gap: var(--announcement-gap);
+  font-size: 11px;
+  white-space: nowrap;
+
+  @media (min-width: 750px) {
+    font-size: 12px;
+  }
+}
+
+.announcement__link {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.announcement__sep {
+  display: inline-flex;
+  inline-size: 10px;
+  block-size: 10px;
+
+  @media (min-width: 750px) {
+    inline-size: 11px;
+    block-size: 11px;
+  }
+
+  & svg {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}
+
+@keyframes announcement-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Reduced motion: no scrolling. One centred message at a time, crossfading every 4s. */
+@media (prefers-reduced-motion: reduce) {
+  .announcement__mask {
+    mask-image: none;
+  }
+
+  .announcement__scroller {
+    inline-size: 100%;
+    animation: none;
+    will-change: auto;
+  }
+
+  .announcement__track[aria-hidden='true'] {
+    display: none;
+  }
+
+  .announcement__track {
+    display: grid;
+    flex: 1;
+    place-items: center;
+
+    &::after {
+      content: none;
+    }
+  }
+
+  .announcement__item {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 400ms linear,
+      visibility 0s linear 400ms;
+  }
+
+  .announcement__item.is-active,
+  .announcement--marquee:not([data-rotating]) .announcement__track > :first-child {
+    visibility: visible;
+    opacity: 1;
+    transition-delay: 0s;
+  }
+
+  .announcement__sep {
+    display: none;
+  }
+}
+
+/* ---------- Countdown ---------- */
+
+.announcement__countdown {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 64px;
+  padding-inline: var(--container-gutter);
+
+  @media (min-width: 750px) {
+    justify-content: center;
+    gap: 32px;
+    min-block-size: 72px;
+  }
+}
+
+.announcement__title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--announcement-fg, var(--color-volt));
+
+  @media (min-width: 750px) {
+    font-size: 20px;
+  }
+}
+
+.announcement__label {
+  margin: 6px 0 0;
+  font-family: var(--font-body);
+  font-size: 10px; /* 9px was too small to read on phones */
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.4545;
+  text-transform: uppercase;
+  color: var(--announcement-muted, rgb(255 255 255 / 0.7));
+
+  @media (min-width: 750px) {
+    margin-block-start: 8px;
+    font-size: 11px;
+  }
+}
+
+.announcement__divider {
+  display: none;
+
+  @media (min-width: 750px) {
+    display: block;
+    inline-size: 1px;
+    block-size: 32px;
+    background: var(--border-dark-strong);
+  }
+}
+
+.announcement__timer {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+
+  @media (min-width: 750px) {
+    gap: 8px;
+  }
+}
+
+.announcement__unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.announcement__digits {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 28px;
+  border: 1px solid var(--border-dark-strong);
+  border-radius: var(--radius-control);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--color-paper);
+  background: var(--surface-hover-dark);
+
+  @media (min-width: 750px) {
+    inline-size: 44px;
+    block-size: 36px;
+    font-size: 18px;
+  }
+}
+
+.announcement__unit-label {
+  margin-block-start: 3px;
+  font-family: var(--font-body);
+  font-size: 10px; /* 9px was too small to read on phones */
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--announcement-muted, rgb(255 255 255 / 0.7));
+
+  @media (min-width: 750px) {
+    margin-block-start: 4px;
+  }
+}
+
+.announcement__colon {
+  display: grid;
+  place-items: center;
+  inline-size: 6px;
+  block-size: 28px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  color: color-mix(in srgb, var(--announcement-fg, var(--color-volt)) 60%, transparent);
+
+  @media (min-width: 750px) {
+    inline-size: 8px;
+    block-size: 36px;
+    font-size: 18px;
+  }
+}
+
+/* Mobile: the CTA becomes an invisible link covering the whole bar. */
+.announcement__cta {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-paper);
+  text-decoration: none;
+
+  @media (min-width: 750px) {
+    position: static;
+    gap: 8px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.086em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+
+  & .icon {
+    display: none;
+
+    @media (min-width: 750px) {
+      display: inline-block;
+      inline-size: 16px;
+      block-size: 16px;
+    }
+  }
+}
+
+.announcement__cta-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+
+  @media (min-width: 750px) {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    text-decoration: underline 2px var(--announcement-fg, var(--color-volt));
+    text-underline-offset: 6px;
+  }
+}
+
+/* ---------- Pause control (WCAG 2.2.2): stops the scroll and the reduced-motion rotation ---------- */
+
+.announcement--marquee {
+  padding-inline-end: 32px;
+}
+
+.announcement--marquee[data-paused] .announcement__scroller {
+  animation-play-state: paused;
+}
+
+.announcement__pause {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 4px;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  margin-block: auto;
+  block-size: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  & svg {
+    inline-size: 14px;
+    block-size: 14px;
+  }
+
+  & svg + svg,
+  &[aria-pressed='true'] svg:first-child {
+    display: none;
+  }
+
+  &[aria-pressed='true'] svg + svg {
+    display: block;
+  }
+}

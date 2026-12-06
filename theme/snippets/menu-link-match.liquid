@@ -1,0 +1,53 @@
+{% doc %}
+  Prints "true" when a menu link is the one a header setting or block points at; prints nothing otherwise.
+  When `url` is set, the link matches if it opens the same page: host, query, #hash, a trailing slash and letter
+  case are ignored. When `url` is blank, the older exact-title setting decides (owner editor spec X1, ruling E1).
+
+  @param {object} link - The menu link to test.
+  @param {string} [url] - The link picker value.
+  @param {string} [title] - The legacy title setting; only used when `url` is blank.
+
+  @example
+  {%- capture is_match -%}{%- render 'menu-link-match', link: link, url: block.settings.menu_link, title: block.settings.link_title -%}{%- endcapture -%}
+{% enddoc %}
+{%- liquid
+  if url != blank
+    assign wanted = url | strip | split: '?' | first | split: '#' | first | downcase
+    if wanted contains '://'
+      assign wanted = wanted | split: '://' | last
+      assign wanted_host = wanted | split: '/' | first
+      assign wanted = wanted | remove_first: wanted_host
+    endif
+    if wanted.size > 1
+      assign wanted_tail = wanted | slice: -1
+      if wanted_tail == '/'
+        assign wanted_cut = wanted.size | minus: 1
+        assign wanted = wanted | slice: 0, wanted_cut
+      endif
+    endif
+
+    assign actual = link.url | strip | split: '?' | first | split: '#' | first | downcase
+    if actual contains '://'
+      assign actual = actual | split: '://' | last
+      assign actual_host = actual | split: '/' | first
+      assign actual = actual | remove_first: actual_host
+    endif
+    if actual.size > 1
+      assign actual_tail = actual | slice: -1
+      if actual_tail == '/'
+        assign actual_cut = actual.size | minus: 1
+        assign actual = actual | slice: 0, actual_cut
+      endif
+    endif
+
+    if wanted != blank and wanted == actual
+      echo 'true'
+    endif
+  elsif title != blank
+    assign wanted = title | strip | downcase
+    assign actual = link.title | strip | downcase
+    if wanted == actual
+      echo 'true'
+    endif
+  endif
+-%}

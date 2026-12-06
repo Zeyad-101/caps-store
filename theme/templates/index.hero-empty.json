@@ -1,0 +1,40 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero",
+      "blocks": {
+        "slide-1": {
+          "type": "slide",
+          "settings": {
+            "image_alt": "",
+            "eyebrow": "",
+            "heading": "",
+            "text": "",
+            "button_label": "",
+            "link_label": "",
+            "show_card": true,
+            "card_eyebrow": "",
+            "card_text": ""
+          }
+        }
+      },
+      "block_order": [
+        "slide-1"
+      ],
+      "settings": {
+        "autoplay": true,
+        "autoplay_seconds": 6,
+        "show_dots": true,
+        "overlay_opacity": 0,
+        "heading_scale": 100,
+        "text_width_size": "medium",
+        "parallax": true,
+        "show_scroll_cue": true,
+        "show_card_mobile": true
+      }
+    }
+  },
+  "order": [
+    "hero"
+  ]
+}

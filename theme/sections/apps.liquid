@@ -1,0 +1,73 @@
+{%- comment -%}
+  Apps: a plain container for app blocks (for example the Judge.me reviews carousel or an Instagram feed), so the
+  owner can place an app anywhere on the home page, collection pages or other templates. Renders nothing when empty.
+{%- endcomment -%}
+{%- if section.blocks.size > 0 -%}
+  <div class="apps-section{% if section.settings.full_width %} apps-section--full{% else %} container{% endif %}" style="--section-pt: {{ section.settings.padding_top }}px; --section-pb: {{ section.settings.padding_bottom }}px;">
+    {%- for block in section.blocks -%}
+      {%- render block -%}
+    {%- endfor -%}
+  </div>
+  <style>
+    .apps-section {
+      padding-block: calc(var(--section-pt) * var(--rhythm-scale, 1)) calc(var(--section-pb) * var(--rhythm-scale, 1));
+    }
+  </style>
+{%- elsif request.design_mode -%}
+  <p class="container">{{ 'sections.apps.empty_hint' | t }}</p>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.apps.name",
+  "tag": "section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "full_width",
+      "label": "t:sections.apps.settings.full_width.label",
+      "default": false
+    },
+    {
+      "type": "header",
+      "content": "t:sections.spacing.header"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 8,
+      "unit": "t:sections.spacing.unit",
+      "label": "t:sections.spacing.padding_top",
+      "info": "t:sections.spacing.padding_top_info",
+      "default": 64
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 8,
+      "unit": "t:sections.spacing.unit",
+      "label": "t:sections.spacing.padding_bottom",
+      "info": "t:sections.spacing.padding_bottom_info",
+      "default": 64
+    }
+  ],
+  "blocks": [
+    {
+      "type": "@app"
+    }
+  ],
+  "max_blocks": 4,
+  "presets": [
+    {
+      "name": "t:sections.apps.name"
+    }
+  ]
+}
+{% endschema %}

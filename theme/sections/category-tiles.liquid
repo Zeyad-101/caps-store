@@ -1,0 +1,350 @@
+{%- comment -%}
+  Category tiles (Penpot HP/05): an optional header row (eyebrow, h2, "Shop all" link from 1024px) over up to three
+  large tiles (three sit in one row of thirds from 1024px, modifier --triple; below 1024px tiles 1-2 share a row
+  and tile 3 sits centred below at the same width). Each tile is one link to its collection: photo, scrim, a glass label with the title, the meta line
+  ("[count] products" + the owner's text) and an aria-hidden "Explore" arrow. Images are lazy (never the LCP).
+  Image: block image → collection image → the collection's first product photo → mobile image (then the single image
+  at every width) → ink placeholder art. A tile whose collection is still empty is hidden until it has products.
+  With a desktop image (block or collection) a mobile image adds a <picture> source below 1024px. A visually hidden
+  separator names the link "Caps, 14 products · …". A header with only the link shows from 1024px (where the link does).
+  A tile without a link or a non-empty collection is skipped on the storefront and shows placeholder art in the theme editor; with no
+  tile to show the section renders nothing. One tile spans the whole row (modifier --single). No JavaScript.
+{%- endcomment -%}
+
+{%- liquid
+  comment
+    A tile shows when it has somewhere real to go: its own link, or a collection with products. A collection that is
+    still empty (a new category waiting for its products, for example) hides its tile on the storefront until the
+    first product arrives; the theme editor always shows every tile. The count drives the 1 / 2 / 3-column layout.
+  endcomment
+  assign tile_count = 0
+  for block in section.blocks
+    if request.design_mode or block.settings.link != blank
+      assign tile_count = tile_count | plus: 1
+    elsif block.settings.collection != blank and block.settings.collection.products_count > 0
+      assign tile_count = tile_count | plus: 1
+    endif
+  endfor
+
+  assign heading_id = 'CategoryTilesHeading-' | append: section.id
+  assign show_link = false
+  if section.settings.link_label != blank and section.settings.link_url != blank
+    assign show_link = true
+  endif
+  assign show_header = false
+  assign link_only = false
+  if section.settings.eyebrow != blank or section.settings.heading != blank or show_link
+    assign show_header = true
+    if section.settings.eyebrow == blank and section.settings.heading == blank
+      assign link_only = true
+    endif
+  endif
+
+  comment
+    Tile width: the container (viewport less two 16px gutters, capped at 1280px); from 1024px two columns with a
+    24px gap, or the whole row for a single tile.
+  endcomment
+  comment
+    Below 1024px two tiles share a row (12px gap) and a third sits centred below at the same width: half the row.
+  endcomment
+  assign mobile_sizes = 'calc((100vw - 44px) / 2)'
+  assign tile_sizes = '(min-width: 1024px) calc((min(100vw - 32px, 1280px) - 24px) / 2), ' | append: mobile_sizes
+  if tile_count == 1
+    assign mobile_sizes = 'calc(100vw - 32px)'
+    assign tile_sizes = '(min-width: 1024px) min(100vw - 32px, 1280px), ' | append: mobile_sizes
+  elsif tile_count == 3
+    assign tile_sizes = '(min-width: 1024px) calc((min(100vw - 32px, 1280px) - 48px) / 3), ' | append: mobile_sizes
+  endif
+  assign tile_widths = '360,540,720,900,1080,1300'
+  assign image_style = 'object-position: var(--tile-position);'
+-%}
+
+{%- if tile_count > 0 -%}
+  {{ 'section-category-tiles.css' | asset_url | stylesheet_tag }}
+
+  <div class="category-tiles container section-rhythm" data-rhythm="light" style="--section-pt: {{ section.settings.padding_top }}px; --section-pb: {{ section.settings.padding_bottom }}px;">
+    {%- if show_header -%}
+      <div class="category-tiles__header{% if link_only %} category-tiles__header--link-only{% endif %}">
+        {%- if section.settings.eyebrow != blank -%}
+          <p class="category-tiles__eyebrow text-label">{{ section.settings.eyebrow | escape }}</p>
+        {%- endif -%}
+        {%- if section.settings.heading != blank -%}
+          <h2 class="category-tiles__heading text-h2" id="{{ heading_id }}">{{ section.settings.heading | escape }}</h2>
+        {%- endif -%}
+        {%- if show_link -%}
+          <a class="category-tiles__link text-button" href="{{ section.settings.link_url }}">
+            {{- section.settings.link_label | escape -}}
+            <span class="category-tiles__arrow">{% render 'icon', name: 'arrow-right' %}</span>
+          </a>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+
+    <ul
+      class="category-tiles__grid{% if tile_count == 1 %} category-tiles__grid--single{% elsif tile_count == 3 %} category-tiles__grid--triple{% endif %}"
+      role="list"
+      {%- if section.settings.heading != blank %} aria-labelledby="{{ heading_id }}"{% endif %}
+    >
+      {%- for block in section.blocks -%}
+        {%- liquid
+          assign tile = block.settings
+          assign tile_collection = tile.collection
+          if request.design_mode == false and tile.link == blank
+            if tile_collection == blank or tile_collection.products_count == 0
+              continue
+            endif
+          endif
+
+          comment
+            Image: the tile's own → the collection's → its first product's photo → (mobile image) → placeholder art.
+          endcomment
+          assign tile_image = tile.image
+          if tile_image == blank and tile_collection != blank
+            assign tile_image = tile_collection.image | default: tile_collection.products.first.featured_image
+          endif
+          assign mobile_only = false
+          if tile_image == blank and tile.image_mobile != blank
+            assign tile_image = tile.image_mobile
+            assign mobile_only = true
+          endif
+
+          assign media_style = ''
+          assign desktop_img = ''
+          if tile_image != blank
+            assign focal = tile_image.presentation.focal_point
+            if focal.x != 50 or focal.y != 50
+              assign media_style = '--tile-focal: ' | append: focal.x | append: '% ' | append: focal.y | append: '%;'
+            endif
+            assign image_max = tile_image.width | at_most: 1300
+            capture desktop_img
+              echo tile_image | image_url: width: image_max | image_tag: widths: tile_widths, sizes: tile_sizes, class: 'category-tile__image', alt: '', loading: 'lazy', style: image_style
+            endcapture
+          endif
+
+          assign has_art = false
+          if tile.image_mobile != blank and mobile_only == false
+            assign has_art = true
+            assign mobile_image = tile.image_mobile
+            assign focal = mobile_image.presentation.focal_point
+            if focal.x != 50 or focal.y != 50
+              assign media_style = media_style | append: ' --tile-focal-mobile: ' | append: focal.x | append: '% ' | append: focal.y | append: '%;'
+            endif
+            assign mobile_max = mobile_image.width | at_most: 1300
+            assign mobile_img = mobile_image | image_url: width: mobile_max | image_tag: widths: tile_widths
+            if mobile_img contains 'srcset="'
+              assign mobile_srcset = mobile_img | split: 'srcset="' | last | split: '"' | first
+            else
+              assign mobile_srcset = mobile_img | split: 'src="' | last | split: '"' | first
+            endif
+          endif
+
+          assign tile_title = tile.title
+          if tile_title == blank and tile_collection != blank
+            assign tile_title = tile_collection.title
+          endif
+          if tile_title == blank
+            assign tile_title = 'sections.category_tiles.placeholder_title' | t
+          endif
+
+          assign meta_line = ''
+          comment
+            An empty collection (a new category waiting for its products) shows no "0 products".
+          endcomment
+          if tile_collection != blank and tile_collection.products_count > 0
+            assign meta_line = 'sections.category_tiles.products' | t: count: tile_collection.products_count
+          endif
+          if tile.meta != blank
+            if meta_line != blank
+              assign meta_line = meta_line | append: ' · '
+            endif
+            assign meta_line = meta_line | append: tile.meta
+          endif
+        -%}
+        <li class="category-tiles__item">
+          {%- comment -%} No collection picked: a plain box, not a link that cannot be focused or followed. {%- endcomment -%}
+          {%- liquid
+            comment
+              The tile opens its own link when the owner set one (any product, page, collection or URL), else its
+              collection. With neither it is a plain box.
+            endcomment
+            assign tile_href = tile.link | default: tile_collection.url
+            if tile_href != blank
+              assign tile_tag = 'a'
+            else
+              assign tile_tag = 'div'
+            endif
+          -%}
+          <{{ tile_tag }}
+            class="category-tile"
+            {%- if tile_href != blank %} href="{{ tile_href }}"{% endif %}
+            {{ block.shopify_attributes }}
+          >
+            <span class="category-tile__media{% if has_art %} category-tile__media--art{% endif %}"{% if media_style != blank %} style="{{ media_style }}"{% endif %}>
+              {%- if has_art -%}
+                <picture>
+                  <source
+                    media="(max-width: 1023px)"
+                    srcset="{{ mobile_srcset }}"
+                    sizes="{{ mobile_sizes }}"
+                    width="{{ mobile_image.width }}"
+                    height="{{ mobile_image.height }}"
+                  >
+                  {{- desktop_img -}}
+                </picture>
+              {%- elsif tile_image != blank -%}
+                {{- desktop_img -}}
+              {%- else -%}
+                {{- 'collection-1' | placeholder_svg_tag: 'category-tile__placeholder' -}}
+              {%- endif -%}
+            </span>
+            <span class="category-tile__label">
+              <span class="category-tile__title">{{ tile_title | escape }}</span>
+              {%- if meta_line != blank -%}
+                <span class="visually-hidden">{{ 'sections.category_tiles.name_separator' | t }}</span>
+                <span class="category-tile__meta">{{ meta_line | escape }}</span>
+              {%- endif -%}
+              <span class="category-tile__explore" aria-hidden="true">
+                {%- if tile.label != blank -%}
+                  <span class="category-tile__explore-label text-button">{{ tile.label | escape }}</span>
+                {%- endif -%}
+                <span class="category-tile__circle">{% render 'icon', name: 'arrow-right' %}</span>
+              </span>
+            </span>
+          </{{ tile_tag }}>
+        </li>
+      {%- endfor -%}
+    </ul>
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.category_tiles.name",
+  "tag": "section",
+  "disabled_on": {
+    "groups": [
+      "header",
+      "footer"
+    ]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "t:sections.category_tiles.settings.eyebrow.label",
+      "default": "t:sections.category_tiles.defaults.eyebrow"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:sections.category_tiles.settings.heading.label",
+      "default": "t:sections.category_tiles.defaults.heading"
+    },
+    {
+      "type": "text",
+      "id": "link_label",
+      "label": "t:sections.category_tiles.settings.link_label.label",
+      "info": "t:sections.category_tiles.settings.link_label.info",
+      "default": "t:sections.category_tiles.defaults.link_label"
+    },
+    {
+      "type": "url",
+      "id": "link_url",
+      "label": "t:sections.category_tiles.settings.link_url.label",
+      "default": "/collections/all",
+      "info": "t:sections.category_tiles.settings.link_url.info"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.spacing.header"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 8,
+      "unit": "t:sections.spacing.unit",
+      "label": "t:sections.spacing.padding_top",
+      "info": "t:sections.spacing.padding_top_info",
+      "default": 64
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 8,
+      "unit": "t:sections.spacing.unit",
+      "label": "t:sections.spacing.padding_bottom",
+      "info": "t:sections.spacing.padding_bottom_info",
+      "default": 96
+    }
+  ],
+  "max_blocks": 3,
+  "blocks": [
+    {
+      "type": "tile",
+      "name": "t:sections.category_tiles.blocks.tile.name",
+      "settings": [
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "t:sections.category_tiles.blocks.tile.settings.collection.label",
+          "info": "t:sections.category_tiles.blocks.tile.settings.collection.info"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "t:sections.category_tiles.blocks.tile.settings.link.label",
+          "info": "t:sections.category_tiles.blocks.tile.settings.link.info"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "t:sections.category_tiles.blocks.tile.settings.image.label",
+          "info": "t:sections.category_tiles.blocks.tile.settings.image.info"
+        },
+        {
+          "type": "image_picker",
+          "id": "image_mobile",
+          "label": "t:sections.category_tiles.blocks.tile.settings.image_mobile.label",
+          "info": "t:sections.category_tiles.blocks.tile.settings.image_mobile.info"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "t:sections.category_tiles.blocks.tile.settings.title.label",
+          "info": "t:sections.category_tiles.blocks.tile.settings.title.info"
+        },
+        {
+          "type": "text",
+          "id": "meta",
+          "label": "t:sections.category_tiles.blocks.tile.settings.meta.label",
+          "info": "t:sections.category_tiles.blocks.tile.settings.meta.info"
+        },
+        {
+          "type": "text",
+          "id": "label",
+          "label": "t:sections.category_tiles.blocks.tile.settings.label.label",
+          "info": "t:sections.category_tiles.blocks.tile.settings.label.info",
+          "default": "t:sections.category_tiles.defaults.explore"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.category_tiles.name",
+      "blocks": [
+        {
+          "type": "tile"
+        },
+        {
+          "type": "tile"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

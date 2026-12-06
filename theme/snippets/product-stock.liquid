@@ -1,0 +1,82 @@
+{% doc %}
+  Stock line and back-in-stock request (Penpot PDP / 01 and 03). When Shopify tracks the variant's stock and
+  0 < quantity <= threshold: an ink pill with a Volt dot, "Only 3 left — order soon" (Volt on ink). When the variant
+  is sold out (or the combination does not exist): a "Notify me when it's back" button (id="notify", which the card's
+  bell links to) that opens a dialog with the contact form. The request arrives as a contact email to the store
+  (no app): the hidden body names the product, the variant and its link, plus the email and phone the shopper typed. After the form posts, the page returns with
+  contact_posted=true and the dialog reopens on its success or error message.
+  component-product.js updates the line, the button and the hidden body on variant change.
+
+  @param {variant} variant - The selected variant.
+  @param {number} threshold - Show the low-stock line at this quantity or below.
+  @param {product} product - The product.
+  @param {string} section_id - The section id.
+
+  @example
+  {% render 'product-stock', variant: product.selected_or_first_available_variant, threshold: 3, product: product, section_id: section.id %}
+{% enddoc %}
+
+{%- liquid
+  assign qty = variant.inventory_quantity | default: 0
+  assign show_low = false
+  if variant.available and variant.inventory_management == 'shopify' and qty > 0 and qty <= threshold
+    assign show_low = true
+  endif
+  assign dialog_id = 'Notify-' | append: section_id
+  assign notify_url = shop.url | append: product.url | append: '?variant=' | append: variant.id
+-%}
+<div
+  class="product-stock"
+  data-product-stock
+  data-threshold="{{ threshold }}"
+  data-low-one="{{ 'products.product.low_stock.one' | t: count: 1 }}"
+  data-low-other="{{ 'products.product.low_stock.other' | t: count: '[count]' }}"
+>
+  <p class="product-stock__low" data-low aria-live="polite"{% unless show_low %} hidden{% endunless %}>
+    <span class="product-stock__dot" aria-hidden="true"></span>
+    <span data-low-text>{%- if show_low -%}{{ 'products.product.low_stock' | t: count: qty }}{%- endif -%}</span>
+  </p>
+  {%- comment -%} Per product: the "Hide notify me" metafield (custom.hide_notify_me) removes the button and form. {%- endcomment -%}
+  {%- unless product.metafields.custom.hide_notify_me.value -%}
+  <button type="button" class="product-stock__notify" id="notify" data-notify aria-haspopup="dialog" aria-controls="{{ dialog_id }}" aria-expanded="false"{% if variant.available %} hidden{% endif %}>
+    {%- render 'icon', name: 'bell' -%}
+    {{- 'products.product.notify' | t -}}
+  </button>
+
+  <dialog class="notify-dialog" id="{{ dialog_id }}" aria-labelledby="{{ dialog_id }}-title">
+    <div class="notify-dialog__head">
+      <h2 class="notify-dialog__title text-h4" id="{{ dialog_id }}-title">{{ 'products.product.notify_title' | t }}</h2>
+      <button type="button" class="notify-dialog__close" data-close aria-label="{{ 'products.product.close' | t }}">{% render 'icon', name: 'x' %}</button>
+    </div>
+    {%- form 'contact', id: 'NotifyForm', class: 'notify-dialog__form' -%}
+      {%- if form.posted_successfully? -%}
+        <p class="notify-dialog__success" data-notify-result role="status">
+          {%- render 'icon', name: 'check' -%}
+          {{ 'products.product.notify_success' | t }}
+        </p>
+      {%- else -%}
+        <p class="notify-dialog__text">{{ 'products.product.notify_text' | t }}</p>
+        {%- if form.errors -%}
+          <div class="notify-dialog__error" data-notify-result role="alert">
+            {%- render 'icon', name: 'alert-circle' -%}
+            {{ form.errors | default_errors }}
+          </div>
+        {%- endif -%}
+        <input type="hidden" name="contact[tags]" value="back-in-stock">
+        <input
+          type="hidden"
+          name="contact[body]"
+          value="{{ 'products.product.notify_body' | t: product: product.title, variant: variant.title, url: notify_url }}"
+          data-notify-body="{{ 'products.product.notify_body' | t: product: product.title, variant: '[variant]', url: '[url]' }}"
+          data-notify-base="{{ shop.url }}{{ product.url }}?variant="
+        >
+        <label class="notify-dialog__label" for="NotifyEmail-{{ section_id }}">{{ 'products.product.notify_email' | t }}</label>
+        <input class="notify-dialog__input" type="email" id="NotifyEmail-{{ section_id }}" name="contact[email]" autocomplete="email" required value="{{ customer.email }}">
+        <label class="notify-dialog__label" for="NotifyPhone-{{ section_id }}">{{ 'products.product.notify_phone' | t }}</label>
+        <input class="notify-dialog__input" type="tel" id="NotifyPhone-{{ section_id }}" name="contact[phone]" autocomplete="tel" inputmode="tel" required pattern="[+]?[0-9٠-٩۰-۹\s\-]{10,24}" data-phone data-invalid="{{ 'footer.newsletter.phone_invalid' | t }}" value="{{ customer.phone }}">
+        <button type="submit" class="notify-dialog__submit">{{ 'products.product.notify_submit' | t }}</button>
+      {%- endif -%}
+    {%- endform -%}
+  </dialog>
+  {%- endunless -%}
+</div>

@@ -1,0 +1,86 @@
+{%- comment -%}
+  FAQ page (/pages/faq, template page.faq). The page title (h1), an optional intro (the page content), then one
+  fold-out per question: the entries picked in the section, or every FAQ entry (Content → Metaobjects → FAQ item)
+  when none are picked. FAQPage structured data lists the same questions. Styles: assets/section-pages.css.
+{%- endcomment -%}
+{%- liquid
+  assign page_heading = page.title
+  if page_heading == blank
+    assign page_heading = 'pages.faq.title' | t
+  endif
+  assign faqs = section.settings.questions
+  if faqs == blank
+    assign faqs = shop.metaobjects.faq_item.values
+  endif
+-%}
+{{ 'section-pages.css' | asset_url | stylesheet_tag }}
+
+<div class="page-shell container">
+  <header class="page-header">
+    <h1 class="page-header__title text-h1 visually-hidden">{{ page_heading | escape }}</h1>
+  </header>
+
+  {%- if page.content != blank -%}
+    <div class="rte page-shell__content">{{ page.content }}</div>
+  {%- endif -%}
+
+  {%- if faqs.size > 0 -%}
+    <div class="faq-list">
+      {%- for item in faqs limit: 50 -%}
+        {%- if item.question.value == blank -%}{%- continue -%}{%- endif -%}
+        <details class="faq-item"{% if forloop.first %} open{% endif %}>
+          <summary class="faq-item__question">
+            <span>{{ item.question.value | escape }}</span>
+            {%- render 'icon', name: 'plus' -%}
+          </summary>
+          <div class="faq-item__answer rte">{{ item.answer | metafield_tag }}</div>
+        </details>
+      {%- endfor -%}
+    </div>
+
+    {%- assign faq_ld_count = 0 -%}
+    {%- for item in faqs limit: 50 -%}
+      {%- if item.question.value != blank -%}{%- assign faq_ld_count = faq_ld_count | plus: 1 -%}{%- endif -%}
+    {%- endfor -%}
+    {%- if faq_ld_count > 0 -%}
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {%- assign first_done = false -%}
+          {%- for item in faqs limit: 50 -%}
+            {%- if item.question.value == blank -%}{%- continue -%}{%- endif -%}
+            {%- if first_done %},{% endif -%}
+            {
+              "@type": "Question",
+              "name": {{ item.question.value | json }},
+              "acceptedAnswer": { "@type": "Answer", "text": {{ item.answer | metafield_tag | strip_html | strip | json }} }
+            }
+            {%- assign first_done = true -%}
+          {%- endfor -%}
+        ]
+      }
+    </script>
+    {%- endif -%}
+  {%- elsif request.design_mode -%}
+    <p class="page-shell__hint">{{ 'pages.faq.empty_hint' | t }}</p>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.main_faq.name",
+  "class": "section-main-faq",
+  "settings": [
+    {
+      "type": "metaobject_list",
+      "id": "questions",
+      "metaobject_type": "faq_item",
+      "limit": 50,
+      "label": "t:sections.main_faq.settings.questions.label",
+      "info": "t:sections.main_faq.settings.questions.info"
+    }
+  ]
+}
+{% endschema %}

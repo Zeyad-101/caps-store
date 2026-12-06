@@ -1,0 +1,289 @@
+{% doc %}
+  Product card used across the store (collections, search, cart suggestions). The whole card is one link: the
+  title link stretches over it with ::after, and the wishlist heart, the hover quick-add bar and the + button are
+  sibling controls stacked above that overlay, so no interactive element is nested in another.
+
+  Card styles (assets/component-product-card.css) are linked once by layout/theme.liquid. A section that shows cards at
+  first paint must carry data-product-cards so the link blocks; otherwise it is non-blocking while every card
+  sits in a closed dialog; do not link them again. The consuming section must load the script:
+    <script src="{{ 'component-product-form.js' | asset_url }}" type="module" defer></script>
+  (only needed when quick add can render; wishlist.js is loaded by the header when enabled).
+
+  Rules:
+  - Badges (max 2, top-left): the sale badge (-N%, from compare-at price) first, then the product's
+    custom.badge metafield. A sold-out product shows the "Sold out" badge instead of the sale badge.
+  - Quick add: a product with one variant adds to the cart through <product-form>. A product whose only option
+    besides Color/Colour has at most 8 values (Size) shows those values as chips in the hover bar (devices that can
+    hover): a chip adds that size in the first available colour; sold-out sizes are struck through and disabled.
+    Every other product, and the + button on touch screens, links to its page ("Choose options"). A sold-out product
+    shows a bell link to {{ product.url }}#notify.
+  - Colour dots come from the product option named Color or Colour: at most 4, then "+N".
+  - Image 2 (the second image) is decorative, lazy, and only requested on devices that can hover.
+
+  @param {product} product - The product to render.
+  @param {string} sizes - The sizes attribute for the images, e.g. '(min-width: 1024px) 20vw, 50vw'.
+  @param {string} [loading] - 'lazy' (default) or 'eager' for the first row above the fold.
+  @param {string} [priority] - 'high' for the one card whose photo may be the LCP (fetchpriority=high).
+  @param {boolean} [show_quick_add] - Show the + / bell button and the hover bar. Defaults to true.
+  @param {string} [heading_tag] - 'h2' to 'h6' for the title. Defaults to 'h3'.
+  @param {string} [link_attrs] - Extra attributes for the title link, already escaped (e.g. role="option" id="..." in the search listbox).
+  @param {boolean} [quick_view] - Show the "Quick view" button (from 1024px, on hover and focus) when the theme setting
+    enable_quick_view is on. The page must load component-quick-view.js.
+
+  @example
+  {% render 'product-card', product: product, sizes: '(min-width: 1024px) 20vw, 50vw', loading: 'lazy' %}
+{% enddoc %}
+
+{%- liquid
+  assign card_loading = loading | default: 'lazy'
+  assign card_priority = nil
+  if priority == 'high' and card_loading == 'eager'
+    assign card_priority = 'high'
+  endif
+  assign quick_add_enabled = true
+  if show_quick_add == false
+    assign quick_add_enabled = false
+  endif
+
+  case heading_tag
+    when 'h2', 'h4', 'h5', 'h6'
+      assign title_tag = heading_tag
+    else
+      assign title_tag = 'h3'
+  endcase
+
+  assign title = product.title | escape
+  assign is_available = product.available
+  assign single_variant = false
+  if product.variants.size == 1
+    assign single_variant = true
+  endif
+  assign quick_form = false
+  if quick_add_enabled and is_available and single_variant
+    assign quick_form = true
+  endif
+
+  assign color_option = product.options_by_name['Color'] | default: product.options_by_name['Colour']
+  assign size_chips = false
+  if quick_add_enabled and is_available and single_variant == false
+    assign other_count = 0
+    for option in product.options_with_values
+      if option.name == color_option.name
+        continue
+      endif
+      assign other_count = other_count | plus: 1
+      assign size_option = option
+    endfor
+    if other_count == 1 and size_option.values.size <= 8
+      assign size_chips = true
+      assign base_variant = product.selected_or_first_available_variant
+      assign size_key = 'option' | append: size_option.position
+      assign color_value = nil
+      if color_option != blank
+        assign color_key = 'option' | append: color_option.position
+        assign color_value = base_variant[color_key]
+      endif
+    endif
+  endif
+
+  assign shell_tag = 'div'
+  if quick_form or size_chips
+    assign shell_tag = 'product-form'
+  endif
+
+  assign percent = 0
+  if product.compare_at_price > product.price
+    assign percent = product.compare_at_price | minus: product.price | times: 100.0 | divided_by: product.compare_at_price | round
+  endif
+  assign custom_badge = product.metafields.custom.badge.value | strip | escape
+
+  assign hover_media = nil
+  for media in product.media limit: 6
+    if media.media_type == 'image' and media.id != product.featured_media.id
+      assign hover_media = media
+      break
+    endif
+  endfor
+
+  assign color_total = color_option.values.size
+  assign color_extra = color_total | minus: 4
+-%}
+
+<article class="product-card{% unless is_available %} product-card--sold-out{% endunless %}">
+  <{{ shell_tag }} class="product-card__shell"{% if quick_form or size_chips %} data-error="{{ 'products.card.add_error' | t }}"{% endif %}>
+    <div class="product-card__media">
+      <div class="product-card__images">
+        {%- render 'responsive-image',
+          image: product.featured_media,
+          sizes: sizes,
+          widths: '240,360,480,640,800',
+          loading: card_loading,
+          fetchpriority: card_priority,
+          class: 'product-card__image'
+        -%}
+        {%- if hover_media != blank -%}
+          {%- render 'responsive-image',
+            image: hover_media,
+            sizes: sizes,
+            widths: '240,360,480,640,800',
+            loading: 'lazy',
+            alt: '',
+            class: 'product-card__image product-card__image--hover'
+          -%}
+        {%- endif -%}
+      </div>
+
+      {%- if is_available == false or percent > 0 or custom_badge != blank -%}
+        <div class="product-card__badges">
+          {%- if is_available == false -%}
+            <span class="product-card__badge product-card__badge--sold-out">{{ 'products.card.sold_out' | t }}</span>
+          {%- elsif percent > 0 -%}
+            <span class="product-card__badge product-card__badge--sale">{{ 'products.card.sale_badge' | t: percent: percent }}</span>
+          {%- endif -%}
+          {%- if custom_badge != blank -%}
+            <span class="product-card__badge product-card__badge--custom">{{ custom_badge }}</span>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+
+      {%- if settings.enable_wishlist -%}
+        <wishlist-button
+          class="product-card__wishlist"
+          data-handle="{{ product.handle }}"
+          data-label-add="{{ 'wishlist.add' | t: title: product.title }}"
+          data-label-remove="{{ 'wishlist.remove' | t: title: product.title }}"
+        >
+          <button
+            type="button"
+            class="product-card__heart"
+            aria-pressed="false"
+            aria-label="{{ 'wishlist.add' | t: title: product.title }}"
+          >
+            {%- render 'icon', name: 'heart' -%}
+          </button>
+        </wishlist-button>
+      {%- endif -%}
+
+      {%- if quick_view and settings.enable_quick_view -%}
+        <button type="button" class="product-card__quick-view" data-quick-view="{{ product.url }}" aria-haspopup="dialog" aria-label="{{ 'products.quick_view.open_label' | t: title: product.title }}">
+          {{- 'products.quick_view.open' | t -}}
+        </button>
+      {%- endif -%}
+
+      {%- if quick_add_enabled and is_available -%}
+        {%- comment -%}
+          Pointer-only shortcut (tabindex -1, aria-hidden): keyboard and screen reader users get the + control in the info row.
+        {%- endcomment -%}
+        {%- if size_chips -%}
+          <form class="product-card__bar product-card__bar--sizes" action="{{ routes.cart_add_url }}" method="post" enctype="multipart/form-data" aria-hidden="true">
+            <input type="hidden" name="quantity" value="1">
+            <span class="product-card__bar-label">{{ 'products.card.quick_add_bar' | t }}</span>
+            <span class="product-card__sizes">
+              {%- for value in size_option.values -%}
+                {%- liquid
+                  assign chip_variant = nil
+                  for variant in product.variants
+                    if variant[size_key] == value
+                      if color_value == nil or variant[color_key] == color_value
+                        assign chip_variant = variant
+                        break
+                      endif
+                    endif
+                  endfor
+                -%}
+                <button
+                  type="submit"
+                  class="product-card__size"
+                  name="id"
+                  value="{{ chip_variant.id }}"
+                  tabindex="-1"
+                  {% if chip_variant == nil or chip_variant.available == false %}disabled{% endif %}
+                >
+                  {{- value | escape -}}
+                </button>
+              {%- endfor -%}
+            </span>
+          </form>
+        {%- elsif quick_form -%}
+          <button type="button" class="product-card__bar" data-quick-add-proxy tabindex="-1" aria-hidden="true">
+            <span class="product-card__bar-label">{{ 'products.card.quick_add_bar' | t }}</span>
+            <span class="product-card__bar-icon">{% render 'icon', name: 'plus' %}</span>
+          </button>
+        {%- else -%}
+          <a class="product-card__bar" href="{{ product.url }}" tabindex="-1" aria-hidden="true">
+            <span class="product-card__bar-label">{{ 'products.card.choose_options_bar' | t }}</span>
+            <span class="product-card__bar-icon">{% render 'icon', name: 'arrow-right' %}</span>
+          </a>
+        {%- endif -%}
+      {%- endif -%}
+    </div>
+
+    <div class="product-card__info">
+      <{{ title_tag }} class="product-card__title">
+        <a class="product-card__link" href="{{ product.url }}"{% if link_attrs != blank %} {{ link_attrs }}{% endif %}>{{ title }}</a>
+      </{{ title_tag }}>
+
+      <div class="product-card__row">
+        {%- render 'price', product_or_variant: product, size: 'card' -%}
+
+        {%- if quick_add_enabled -%}
+          {%- if is_available == false -%}
+            <a
+              class="product-card__add product-card__add--notify"
+              href="{{ product.url }}#notify"
+              aria-label="{{ 'products.card.notify_me' | t: title: product.title }}"
+            >
+              {%- render 'icon', name: 'bell' -%}
+            </a>
+          {%- elsif quick_form -%}
+            <form class="product-card__form" action="{{ routes.cart_add_url }}" method="post" enctype="multipart/form-data">
+              <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+              <input type="hidden" name="quantity" value="1">
+              <button
+                type="submit"
+                class="product-card__add"
+                aria-label="{{ 'products.card.quick_add' | t: title: product.title }}"
+              >
+                {%- render 'icon', name: 'plus' -%}
+              </button>
+            </form>
+          {%- else -%}
+            <a
+              class="product-card__add"
+              href="{{ product.url }}"
+              aria-label="{{ 'products.card.choose_options' | t: title: product.title }}"
+            >
+              {%- render 'icon', name: 'plus' -%}
+            </a>
+          {%- endif -%}
+        {%- endif -%}
+      </div>
+
+      {%- if color_total > 0 -%}
+        <ul class="product-card__swatches" role="list" aria-label="{{ 'products.card.colors' | t }}">
+          {%- for value in color_option.values limit: 4 -%}
+            {%- assign value_name = value.name | default: value | escape -%}
+            <li
+              class="product-card__swatch{% if forloop.first %} product-card__swatch--selected{% endif %}"
+              {% if value.swatch.color != blank %}style="--swatch-color: {{ value.swatch.color }}"{% else %}title="{{ value_name }}"{% endif %}
+            >
+              <span class="visually-hidden">{{ value_name }}</span>
+            </li>
+          {%- endfor -%}
+          {%- if color_extra > 0 -%}
+            <li class="product-card__swatch-more">{{ 'products.card.more_colors' | t: count: color_extra }}</li>
+          {%- endif -%}
+        </ul>
+      {%- endif -%}
+
+      {%- if quick_form or size_chips -%}
+        <div class="product-card__error" role="alert" data-product-form-error>
+          <p class="product-card__error-body" hidden>
+            {%- render 'icon', name: 'alert-circle' -%}
+            <span data-product-form-error-text></span>
+          </p>
+        </div>
+      {%- endif -%}
+    </div>
+  </{{ shell_tag }}>
+</article>

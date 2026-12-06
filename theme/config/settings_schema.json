@@ -1,0 +1,385 @@
+[
+  {
+    "name": "theme_info",
+    "theme_name": "Demo Caps",
+    "theme_version": "1.0.0",
+    "theme_author": "Demo Caps",
+    "theme_documentation_url": "https://github.com/Zeyad-101/caps-store",
+    "theme_support_url": "https://github.com/Zeyad-101/caps-store/issues"
+  },
+  {
+    "name": "t:settings_schema.logo.name",
+    "settings": [
+      {
+        "type": "text",
+        "id": "copyright_name",
+        "label": "t:settings_schema.logo.settings.copyright_name.label",
+        "info": "t:settings_schema.logo.settings.copyright_name.info",
+        "default": "t:settings_schema.logo.defaults.copyright_name"
+      },
+      {
+        "type": "image_picker",
+        "id": "favicon",
+        "label": "t:settings_schema.logo.settings.favicon.label",
+        "info": "t:settings_schema.logo.settings.favicon.info"
+      },
+      {
+        "type": "image_picker",
+        "id": "logo",
+        "label": "t:settings_schema.logo.settings.logo.label",
+        "info": "t:settings_schema.logo.settings.logo.info"
+      },
+      {
+        "type": "image_picker",
+        "id": "share_image",
+        "label": "t:settings_schema.logo.settings.share_image.label",
+        "info": "t:settings_schema.logo.settings.share_image.info"
+      },
+      {
+        "type": "range",
+        "id": "logo_width",
+        "label": "t:settings_schema.logo.settings.logo_width.label",
+        "min": 100,
+        "max": 300,
+        "step": 4,
+        "default": 200,
+        "unit": "t:settings_schema.logo.settings.logo_width.unit",
+        "info": "t:settings_schema.logo.settings.logo_width.info"
+      },
+      {
+        "type": "color",
+        "id": "color_ink",
+        "label": "t:settings_schema.colors.settings.color_ink.label",
+        "default": "#000000",
+        "info": "t:settings_schema.colors.settings.color_ink.info"
+      },
+      {
+        "type": "color",
+        "id": "color_paper",
+        "label": "t:settings_schema.colors.settings.color_paper.label",
+        "default": "#FFFFFF",
+        "info": "t:settings_schema.colors.settings.color_paper.info"
+      },
+      {
+        "type": "color",
+        "id": "color_volt",
+        "label": "t:settings_schema.colors.settings.color_volt.label",
+        "info": "t:settings_schema.colors.settings.color_volt.info",
+        "default": "#00FF00"
+      },
+      {
+        "type": "header",
+        "content": "t:settings_schema.colors.settings.advanced.content"
+      },
+      {
+        "type": "color",
+        "id": "color_carbon",
+        "label": "t:settings_schema.colors.settings.color_carbon.label",
+        "default": "#0D0D0D",
+        "info": "t:settings_schema.colors.settings.color_carbon.info"
+      },
+      {
+        "type": "color",
+        "id": "color_concrete",
+        "label": "t:settings_schema.colors.settings.color_concrete.label",
+        "default": "#757575",
+        "info": "t:settings_schema.colors.settings.color_concrete.info"
+      },
+      {
+        "type": "color",
+        "id": "color_fog",
+        "label": "t:settings_schema.colors.settings.color_fog.label",
+        "default": "#E6E6E6",
+        "info": "t:settings_schema.colors.settings.color_fog.info"
+      }
+    ]
+  },
+  {
+    "name": "t:settings_schema.contact.name",
+    "settings": [
+      {
+        "type": "text",
+        "id": "whatsapp_number",
+        "label": "t:settings_schema.contact.settings.whatsapp_number.label",
+        "info": "t:settings_schema.contact.settings.whatsapp_number.info"
+      },
+      {
+        "type": "text",
+        "id": "whatsapp_message",
+        "label": "t:settings_schema.contact.settings.whatsapp_message.label",
+        "info": "t:settings_schema.contact.settings.whatsapp_message.info",
+        "default": "t:settings_schema.contact.defaults.whatsapp_message"
+      },
+      {
+        "type": "text",
+        "id": "instagram_url",
+        "label": "t:settings_schema.contact.settings.instagram_url.label",
+        "info": "t:settings_schema.contact.settings.instagram_url.info"
+      },
+      {
+        "type": "text",
+        "id": "support_email",
+        "label": "t:settings_schema.contact.settings.support_email.label",
+        "info": "t:settings_schema.contact.settings.support_email.info"
+      },
+      {
+        "type": "textarea",
+        "id": "store_address",
+        "label": "t:settings_schema.contact.settings.store_address.label",
+        "info": "t:settings_schema.contact.settings.store_address.info"
+      }
+    ]
+  },
+  {
+    "name": "t:settings_schema.shipping.name",
+    "settings": [
+      {
+        "type": "number",
+        "id": "free_shipping_threshold",
+        "label": "t:settings_schema.cart.settings.free_shipping_threshold.label",
+        "info": "t:settings_schema.cart.settings.free_shipping_threshold.info",
+        "default": 1000
+      },
+      {
+        "type": "range",
+        "id": "bundle_discount_percent",
+        "label": "t:settings_schema.cart.settings.bundle_discount_percent.label",
+        "info": "t:settings_schema.cart.settings.bundle_discount_percent.info",
+        "min": 0,
+        "max": 90,
+        "step": 5,
+        "unit": "t:settings_schema.cart.settings.bundle_discount_percent.unit",
+        "default": 0
+      }
+    ]
+  },
+  {
+    "name": "t:settings_schema.cart.name",
+    "settings": [
+      {
+        "type": "header",
+        "content": "t:settings_schema.cart.settings.suggestions.content"
+      },
+      {
+        "type": "collection",
+        "id": "cart_cross_sell_collection",
+        "label": "t:settings_schema.cart.settings.cart_cross_sell_collection.label",
+        "info": "t:settings_schema.cart.settings.cart_cross_sell_collection.info"
+      },
+      {
+        "type": "range",
+        "id": "cart_cross_sell_count",
+        "label": "t:settings_schema.cart.settings.cart_cross_sell_count.label",
+        "min": 2,
+        "max": 6,
+        "step": 1,
+        "default": 3
+      },
+      {
+        "type": "checkbox",
+        "id": "cart_show_complete_look",
+        "label": "t:settings_schema.cart.settings.cart_show_complete_look.label",
+        "default": true,
+        "info": "t:settings_schema.cart.settings.cart_show_complete_look.info"
+      },
+      {
+        "type": "header",
+        "content": "t:settings_schema.cart.settings.extras.content"
+      },
+      {
+        "type": "checkbox",
+        "id": "cart_show_note",
+        "label": "t:settings_schema.cart.settings.cart_show_note.label",
+        "default": true,
+        "info": "t:settings_schema.cart.settings.cart_show_note.info"
+      },
+      {
+        "type": "product",
+        "id": "cart_gift_wrap_product",
+        "label": "t:settings_schema.cart.settings.cart_gift_wrap_product.label",
+        "info": "t:settings_schema.cart.settings.cart_gift_wrap_product.info"
+      },
+      {
+        "type": "text",
+        "id": "cart_cod_note",
+        "label": "t:settings_schema.cart.settings.cart_cod_note.label",
+        "info": "t:settings_schema.cart.settings.cart_cod_note.info"
+      },
+      {
+        "type": "header",
+        "content": "t:settings_schema.cart.settings.header_empty.content"
+      },
+      {
+        "type": "text",
+        "id": "cart_empty_heading",
+        "label": "t:settings_schema.cart.settings.cart_empty_heading.label",
+        "info": "t:settings_schema.cart.settings.blank_default.info"
+      },
+      {
+        "type": "textarea",
+        "id": "cart_empty_text",
+        "label": "t:settings_schema.cart.settings.cart_empty_text.label",
+        "info": "t:settings_schema.cart.settings.blank_default.info"
+      },
+      {
+        "type": "text",
+        "id": "cart_empty_button_1_label",
+        "label": "t:settings_schema.cart.settings.cart_empty_button_1_label.label",
+        "info": "t:settings_schema.cart.settings.blank_default.info"
+      },
+      {
+        "type": "url",
+        "id": "cart_empty_button_1_link",
+        "label": "t:settings_schema.cart.settings.cart_empty_button_1_link.label",
+        "info": "t:settings_schema.cart.settings.cart_empty_button_1_link.info"
+      },
+      {
+        "type": "text",
+        "id": "cart_empty_button_2_label",
+        "label": "t:settings_schema.cart.settings.cart_empty_button_2_label.label",
+        "info": "t:settings_schema.cart.settings.blank_default.info"
+      },
+      {
+        "type": "url",
+        "id": "cart_empty_button_2_link",
+        "label": "t:settings_schema.cart.settings.cart_empty_button_2_link.label",
+        "info": "t:settings_schema.cart.settings.cart_empty_button_2_link.info"
+      },
+      {
+        "type": "collection",
+        "id": "cart_empty_collection",
+        "label": "t:settings_schema.cart.settings.cart_empty_collection.label",
+        "info": "t:settings_schema.cart.settings.cart_empty_collection.info"
+      }
+    ]
+  },
+  {
+    "name": "t:settings_schema.features.name",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "enable_wishlist",
+        "label": "t:settings_schema.features.settings.enable_wishlist.label",
+        "default": true,
+        "info": "t:settings_schema.features.settings.enable_wishlist.info"
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_quick_view",
+        "label": "t:settings_schema.features.settings.enable_quick_view.label",
+        "default": true,
+        "info": "t:settings_schema.features.settings.enable_quick_view.info"
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_predictive_search",
+        "label": "t:settings_schema.features.settings.enable_predictive_search.label",
+        "default": true,
+        "info": "t:settings_schema.features.settings.enable_predictive_search.info"
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_floating_whatsapp",
+        "label": "t:settings_schema.features.settings.enable_floating_whatsapp.label",
+        "default": true,
+        "info": "t:settings_schema.features.settings.enable_floating_whatsapp.info"
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_logo_animation",
+        "label": "t:settings_schema.features.settings.enable_logo_animation.label",
+        "default": true,
+        "info": "t:settings_schema.features.settings.enable_logo_animation.info"
+      },
+      {
+        "type": "select",
+        "id": "product_image_shape",
+        "label": "t:settings_schema.features.settings.product_image_shape.label",
+        "info": "t:settings_schema.features.settings.product_image_shape.info",
+        "options": [
+          {
+            "value": "landscape",
+            "label": "t:settings_schema.features.settings.product_image_shape.options__landscape"
+          },
+          {
+            "value": "portrait",
+            "label": "t:settings_schema.features.settings.product_image_shape.options__portrait"
+          },
+          {
+            "value": "square",
+            "label": "t:settings_schema.features.settings.product_image_shape.options__square"
+          }
+        ],
+        "default": "landscape"
+      }
+    ]
+  },
+  {
+    "name": "t:settings_schema.search.name",
+    "settings": [
+      {
+        "type": "range",
+        "id": "search_products_desktop",
+        "label": "t:settings_schema.search.settings.search_products_desktop.label",
+        "min": 3,
+        "max": 8,
+        "step": 1,
+        "default": 5
+      },
+      {
+        "type": "range",
+        "id": "search_products_mobile",
+        "label": "t:settings_schema.search.settings.search_products_mobile.label",
+        "min": 2,
+        "max": 6,
+        "step": 1,
+        "default": 4
+      },
+      {
+        "type": "text",
+        "id": "search_trending_terms",
+        "label": "t:settings_schema.search.settings.search_trending_terms.label",
+        "info": "t:settings_schema.search.settings.search_trending_terms.info",
+        "default": "t:settings_schema.search.defaults.search_trending_terms"
+      },
+      {
+        "type": "collection",
+        "id": "search_popular_collection",
+        "label": "t:settings_schema.search.settings.search_popular_collection.label",
+        "info": "t:settings_schema.search.settings.search_popular_collection.info"
+      },
+      {
+        "type": "checkbox",
+        "id": "search_show_price",
+        "label": "t:settings_schema.search.settings.search_show_price.label",
+        "default": true
+      }
+    ]
+  },
+  {
+    "name": "t:settings_schema.typography.name",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "use_shopify_fonts",
+        "label": "t:settings_schema.typography.settings.use_shopify_fonts.label",
+        "info": "t:settings_schema.typography.settings.use_shopify_fonts.info",
+        "default": false
+      },
+      {
+        "type": "font_picker",
+        "id": "heading_font",
+        "label": "t:settings_schema.typography.settings.heading_font.label",
+        "default": "archivo_n9",
+        "info": "t:settings_schema.typography.settings.heading_font.info"
+      },
+      {
+        "type": "font_picker",
+        "id": "body_font",
+        "label": "t:settings_schema.typography.settings.body_font.label",
+        "default": "outfit_n4",
+        "info": "t:settings_schema.typography.settings.body_font.info"
+      }
+    ]
+  }
+]

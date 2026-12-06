@@ -1,0 +1,16 @@
+{% doc %}
+  Renders previous/next/page links for the current paginate loop.
+
+  @param {object} paginate - The paginate object from the enclosing paginate tag
+
+  @example
+  {% render 'pagination', paginate: paginate %}
+{% enddoc %}
+
+{%- if paginate.pages > 1 -%}
+  {%- assign previous_label = 'general.pagination.previous' | t -%}
+  {%- assign next_label = 'general.pagination.next' | t -%}
+  <nav class="pagination" aria-label="{{ 'accessibility.pagination' | t }}">
+    {{ paginate | default_pagination: previous: previous_label, next: next_label }}
+  </nav>
+{%- endif -%}

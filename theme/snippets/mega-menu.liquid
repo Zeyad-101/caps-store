@@ -1,0 +1,169 @@
+{% doc %}
+  Desktop mega menu for one top-level link that has children: the disclosure button (chevron) plus its
+  full-width panel. Behaviour lives in <mega-menu> (assets/component-header.js); styles in
+  assets/component-mega-menu.css. Below 1024px the header nav is hidden, so the panel never shows
+  (the mobile drawer is a separate snippet).
+
+  Panel content: one column for the link's direct children that have no children of their own (eyebrow = the
+  link title), one extra column per child that does have children, the highlights column (links of
+  `highlights`, with a Volt pill from a matching `mega_item_meta` block) and the `mega_featured` card attached to
+  this link (snippets/menu-link-match.liquid; fallback: the first `mega_featured` block; none = no card).
+
+  @param {object} link - The top-level menu link (must have children).
+  @param {number} panel_index - 1-based number of this panel, used for the ids (MegaPanel-1, ...).
+  @param {object} [highlights] - The highlights menu (link_list); blank hides the highlights column.
+  @param {object} [blocks] - The header section's blocks.
+  @param {string} [highlight_link] - URL of the link that gets the Volt dot.
+  @param {string} [highlight_title] - Lower-cased title of the link that gets the Volt dot (used when highlight_link is blank).
+
+  @example
+  {% render 'mega-menu', link: link, panel_index: 1, highlights: section.settings.highlights_menu, blocks: section.blocks, highlight_link: section.settings.highlight_link, highlight_title: 'new drops' %}
+{% enddoc %}
+
+{%- liquid
+  assign panel_id = 'MegaPanel-' | append: panel_index
+
+  assign leaf_count = 0
+  for child in link.links
+    if child.links.size == 0
+      assign leaf_count = leaf_count | plus: 1
+    endif
+  endfor
+
+  assign featured = nil
+  assign featured_fallback = nil
+  for block in blocks
+    if block.type == 'mega_featured'
+      if featured_fallback == nil
+        assign featured_fallback = block
+      endif
+      capture is_match
+        render 'menu-link-match', link: link, url: block.settings.menu_link, title: block.settings.menu_item_title
+      endcapture
+      if is_match contains 'true'
+        assign featured = block
+        break
+      endif
+    endif
+  endfor
+  assign featured = featured | default: featured_fallback
+
+  assign show_highlights = false
+  if highlights != blank and highlights.links.size > 0
+    assign show_highlights = true
+  endif
+-%}
+
+<mega-menu class="mega-menu">
+  <button
+    type="button"
+    class="header__link header__link--trigger"
+    aria-expanded="false"
+    aria-controls="{{ panel_id }}"
+    {% if link.active or link.child_active %}data-active{% endif %}
+  >
+    <span class="header__link-text">{{ link.title | escape }}</span>
+    {%- capture is_highlight -%}
+      {%- render 'menu-link-match', link: link, url: highlight_link, title: highlight_title -%}
+    {%- endcapture -%}
+    {%- if is_highlight contains 'true' -%}
+      <span class="header__dot" aria-hidden="true"></span>
+    {%- endif -%}
+    <span class="header__chevron" aria-hidden="true">{%- render 'icon', name: 'chevron-down' -%}</span>
+  </button>
+
+  <div id="{{ panel_id }}" class="mega" hidden>
+    <div class="mega__inner container">
+      <div class="mega__columns">
+        {%- if leaf_count > 0 -%}
+          {%- assign heading_id = 'MegaColumn-' | append: panel_index | append: '-0' -%}
+          {%- render 'mega-menu-column',
+            title: link.title,
+            url: link.url,
+            links: link.links,
+            leaf_only: true,
+            blocks: blocks,
+            heading_id: heading_id
+          -%}
+        {%- endif -%}
+
+        {%- for child in link.links -%}
+          {%- if child.links.size > 0 -%}
+            {%- assign heading_id = 'MegaColumn-' | append: panel_index | append: '-' | append: forloop.index -%}
+            {%- render 'mega-menu-column',
+              title: child.title,
+              url: child.url,
+              links: child.links,
+              blocks: blocks,
+              heading_id: heading_id
+            -%}
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+
+      {%- if show_highlights -%}
+        {%- assign highlights_id = 'MegaHighlights-' | append: panel_index -%}
+        <div class="mega__highlights">
+          <p class="mega__eyebrow" id="{{ highlights_id }}">{{ 'header.mega.highlights' | t }}</p>
+          <ul class="mega__highlight-list" role="list" aria-labelledby="{{ highlights_id }}">
+            {%- for item in highlights.links -%}
+              {%- liquid
+                assign pill_block = nil
+                for block in blocks
+                  if block.type == 'mega_item_meta' and block.settings.meta_text != blank
+                    capture is_match
+                      render 'menu-link-match', link: item, url: block.settings.menu_link, title: block.settings.link_title
+                    endcapture
+                    if is_match contains 'true'
+                      assign pill_block = block
+                      break
+                    endif
+                  endif
+                endfor
+              -%}
+              <li>
+                <a class="mega__highlight" href="{{ item.url }}" {{ pill_block.shopify_attributes }}>
+                  <span>{{ item.title | escape }}</span>
+                  {%- if pill_block != nil -%}
+                    <span class="mega__pill mega__pill--{{ pill_block.settings.pill_style | default: 'solid' }}">
+                      {{- pill_block.settings.meta_text | escape -}}
+                    </span>
+                  {%- endif -%}
+                </a>
+              </li>
+            {%- endfor -%}
+          </ul>
+        </div>
+      {%- endif -%}
+
+      {%- if featured != nil -%}
+        <div class="mega__featured" {{ featured.shopify_attributes }}>
+          {%- if featured.settings.image != blank -%}
+            {%- render 'responsive-image',
+              image: featured.settings.image,
+              sizes: '360px',
+              widths: '360,540,720',
+              loading: 'lazy',
+              alt: '',
+              class: 'mega__featured-image'
+            -%}
+          {%- endif -%}
+          <div class="mega__featured-body">
+            {%- if featured.settings.badge != blank -%}
+              <span class="mega__badge">{{ featured.settings.badge | escape }}</span>
+            {%- endif -%}
+            {%- if featured.settings.heading != blank -%}
+              <p class="mega__featured-title">{{ featured.settings.heading | escape }}</p>
+            {%- endif -%}
+            {%- if featured.settings.button_link != blank and featured.settings.button_label != blank -%}
+              <a class="mega__cta" href="{{ featured.settings.button_link }}">
+                <span class="mega__cta-label">{{ featured.settings.button_label | escape }}</span>
+                <span class="mega__cta-circle" aria-hidden="true">{%- render 'icon', name: 'arrow-right' -%}</span>
+              </a>
+            {%- endif -%}
+          </div>
+        </div>
+      {%- endif -%}
+    </div>
+  </div>
+</mega-menu>

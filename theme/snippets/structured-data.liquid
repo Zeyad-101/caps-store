@@ -1,0 +1,93 @@
+{% doc %}
+  Organization JSON-LD; on product pages also Product (offers per variant, aggregateRating when the reviews app
+  fills reviews.rating) and BreadcrumbList.
+  Every value goes through the json filter, so it is escaped for the JSON context.
+
+  @example
+  {% render 'structured-data' %}
+{% enddoc %}
+
+{%- assign brand_name = settings.copyright_name | default: shop.name -%}
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": {{ brand_name | json }},
+    "url": {{ shop.url | json }},
+    {%- if settings.store_address != blank %}
+    "address": {{ settings.store_address | strip_newlines | json }},
+    {%- endif %}
+    {%- if settings.logo != blank %}
+    "logo": {{ settings.logo | image_url: width: 600 | prepend: 'https:' | json }}
+    {%- else %}
+    "logo": {{ 'logo.png' | asset_url | prepend: 'https:' | json }}
+    {%- endif -%}
+    {%- if settings.instagram_url != blank -%}
+      ,
+      "sameAs": [{{ settings.instagram_url | json }}]
+    {%- endif -%}
+  }
+</script>
+
+{%- if template.name == 'product' and product != blank -%}
+  {%- liquid
+    assign ld_rating = product.metafields.reviews.rating.value
+    assign ld_count = product.metafields.reviews.rating_count.value | default: 0
+    assign ld_collection = product.collections.first
+  -%}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": {{ product.title | json }},
+      "url": {{ shop.url | append: product.url | json }},
+      {%- if product.featured_image != blank %}
+      "image": [{{ product.featured_image | image_url: width: 1200 | prepend: 'https:' | json }}],
+      {%- endif %}
+      "description": {{ product.description | strip_html | strip | truncate: 5000 | json }},
+      {%- if product.selected_or_first_available_variant.sku != blank %}
+      "sku": {{ product.selected_or_first_available_variant.sku | json }},
+      {%- endif %}
+      "brand": { "@type": "Brand", "name": {{ brand_name | json }} },
+      "offers": [
+        {%- for variant in product.variants -%}
+          {
+            "@type": "Offer",
+            {%- if variant.sku != blank %}
+            "sku": {{ variant.sku | json }},
+            {%- endif %}
+            {%- if variant.barcode != blank %}
+            "gtin": {{ variant.barcode | json }},
+            {%- endif %}
+            "price": {{ variant.price | divided_by: 100.0 | json }},
+            "priceCurrency": {{ cart.currency.iso_code | json }},
+            "availability": "https://schema.org/{% if variant.available %}InStock{% else %}OutOfStock{% endif %}",
+            "url": {{ shop.url | append: variant.url | json }}
+          }{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      ]
+      {%- if ld_rating != blank and ld_count > 0 -%}
+        ,
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": {{ ld_rating.rating | json }},
+          "bestRating": {{ ld_rating.scale_max | json }},
+          "reviewCount": {{ ld_count | json }}
+        }
+      {%- endif %}
+    }
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": {{ 'general.breadcrumb.home' | t | json }}, "item": {{ shop.url | json }} },
+        {%- if ld_collection != blank %}
+        { "@type": "ListItem", "position": 2, "name": {{ ld_collection.title | json }}, "item": {{ shop.url | append: ld_collection.url | json }} },
+        {%- endif %}
+        { "@type": "ListItem", "position": {% if ld_collection != blank %}3{% else %}2{% endif %}, "name": {{ product.title | json }} }
+      ]
+    }
+  </script>
+{%- endif -%}

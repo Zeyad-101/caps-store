@@ -1,0 +1,15 @@
+{%- comment -%}
+  One product card, for scripts: fetch('/products/<handle>?section_id=product-card-render') returns this section's
+  HTML with a single card. Used by the recently viewed row and the wishlist page. No presets: it cannot be added in
+  the theme editor.
+{%- endcomment -%}
+{%- if product != blank -%}
+  {%- render 'product-card', product: product, sizes: '(min-width: 1024px) 25vw, 50vw' -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.product_card_render.name",
+  "settings": []
+}
+{% endschema %}

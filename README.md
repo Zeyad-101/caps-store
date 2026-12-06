@@ -3,8 +3,9 @@
 A custom Shopify Online Store 2.0 theme for a headwear and accessories shop, written in Liquid, CSS and plain Web
 Components. No jQuery, no framework, no slider library.
 
-The theme belongs to the client, so its code is not published here. The screenshots show the real theme with a made-up
-brand, made-up product names and prices, and drawn images in place of the client's.
+The code is in [theme/](theme/), with the client's name, logo, contact details, policies and store content replaced by
+placeholders. The screenshots show the theme with a made-up brand, made-up product names and prices, and drawn images in
+place of the client's.
 
 ## Screenshots
 
@@ -29,7 +30,7 @@ brand, made-up product names and prices, and drawn images in place of the client
 
 - Text comes from the locale file or from theme editor settings, so the shop owner can change it without touching code.
 - Animations use only `transform` and `opacity`, and switch off when the visitor asks for reduced motion.
-- Theme check and automated tests run on every pull request.
+- Theme check and automated tests ran on every pull request.
 
 ## Speed
 

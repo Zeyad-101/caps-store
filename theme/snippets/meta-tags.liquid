@@ -1,0 +1,93 @@
+{% doc %}
+  Title (with tag and page suffixes), meta description, Open Graph and Twitter tags.
+  og:image comes from page_image (product, collection, article or page image), else Theme settings → Logo →
+  "Share image", else the logo, so a shared home page link always shows a picture.
+
+  @example
+  {% render 'meta-tags' %}
+{% enddoc %}
+
+{%- liquid
+  assign brand_name = settings.copyright_name | default: shop.name
+  assign meta_title = page_title
+  if current_tags != blank
+    assign tags_text = current_tags | join: ', '
+    assign meta_title = 'general.meta.title_tagged' | t: title: meta_title, tags: tags_text
+  endif
+  if current_page > 1
+    assign meta_title = 'general.meta.title_paged' | t: title: meta_title, page: current_page
+  endif
+  if request.page_type != 'index'
+    assign meta_title = 'general.meta.title_with_shop' | t: title: meta_title, shop: brand_name
+  endif
+
+  assign share_image = page_image | default: settings.share_image | default: settings.logo
+
+  assign og_type = 'website'
+  if request.page_type == 'product'
+    assign og_type = 'product'
+  elsif request.page_type == 'article'
+    assign og_type = 'article'
+  endif
+-%}
+
+{%- comment -%} On the search page Shopify's title arrives with "&" already escaped twice; undo one layer first. {%- endcomment -%}
+<title>{{ meta_title | strip | replace: '&amp;', '&' | escape_once }}</title>
+{%- if page_description != blank %}
+  <meta name='description' content='{{ page_description | escape }}'>
+{%- endif %}
+
+<meta property='og:site_name' content='{{ brand_name | escape }}'>
+<meta property='og:url' content='{{ canonical_url }}'>
+<meta property='og:type' content='{{ og_type }}'>
+<meta property='og:title' content='{{ page_title | replace: '&amp;', '&' | escape_once }}'>
+{%- if page_description != blank %}
+  <meta property='og:description' content='{{ page_description | escape }}'>
+{%- endif %}
+{%- if share_image %}
+  <meta property='og:image' content='https:{{ share_image | image_url: width: 1200 }}'>
+  <meta property='og:image:secure_url' content='https:{{ share_image | image_url: width: 1200 }}'>
+  <meta property='og:image:width' content='1200'>
+  {%- if share_image.aspect_ratio %}
+    <meta property='og:image:height' content='{{ 1200 | divided_by: share_image.aspect_ratio | round }}'>
+  {%- endif %}
+  {%- if share_image.alt != blank %}
+    <meta property='og:image:alt' content='{{ share_image.alt | escape }}'>
+  {%- endif %}
+{%- endif %}
+
+{%- if page_image or settings.share_image %}
+  <meta name='twitter:card' content='summary_large_image'>
+{%- else %}
+  <meta name='twitter:card' content='summary'>
+{%- endif %}
+<meta name='twitter:title' content='{{ page_title | replace: '&amp;', '&' | escape_once }}'>
+{%- if page_description != blank %}
+  <meta name='twitter:description' content='{{ page_description | escape }}'>
+{%- endif %}
+
+{%- comment -%}
+  Search results, filtered or sorted listings and account pages are thin duplicates of real pages: keep them out of
+  the index (links are still followed).
+{%- endcomment -%}
+{%- liquid
+  assign noindex = false
+  if request.page_type == 'search' or request.page_type contains 'customers/' or current_tags != blank
+    assign noindex = true
+  endif
+  if request.page_type == 'collection' and collection.filters != blank
+    for filter in collection.filters
+      if filter.active_values.size > 0 or filter.min_value.value != nil or filter.max_value.value != nil
+        assign noindex = true
+      endif
+    endfor
+  endif
+-%}
+{%- if noindex %}
+  <meta name='robots' content='noindex, follow'>
+{%- endif %}
+
+{%- if request.page_type == 'product' and product != blank %}
+  <meta property='og:price:amount' content='{{ product.selected_or_first_available_variant.price | divided_by: 100.0 }}'>
+  <meta property='og:price:currency' content='{{ cart.currency.iso_code }}'>
+{%- endif %}

@@ -1,0 +1,329 @@
+{%- comment -%}
+  Predictive search (spec section 12). One file, two outputs:
+  - Normal render (static section in layout/theme.liquid, only when settings.enable_predictive_search): the shell,
+    <predictive-search id="PredictiveSearch" ...> with a <dialog>, used modally below 768px and as a non-modal
+    panel under the header from 768px (assets/component-search.js decides which).
+  - Section Rendering API request (/search/suggest?...&section_id=predictive-search): predictive_search.performed is
+    true and only the results markup is rendered (the JS swaps it into #PredictiveSearchResults).
+  Results are ONE listbox, valid by construction: an empty role="listbox" element owns every option through
+  aria-owns, and each option is a plain link (role="option" + id ps-opt-N on the <a>: a suggestion, a collection,
+  "View all", a product card's title link, a mobile row link). Nothing interactive sits inside an option, and a
+  card's quick-add and heart stay ordinary Tab-reachable controls beside it. Products render twice (desktop card grid
+  and mobile rows, both with ids); CSS shows one and the JS only walks the visible options. The suggest API gives no
+  total, so no count is shown or announced beyond what is rendered. The start state is sections/search-start.liquid.
+{%- endcomment -%}
+
+{%- if predictive_search.performed -%}
+  {%- liquid
+    assign terms = predictive_search.terms
+    assign queries = predictive_search.resources.queries
+    assign collections = predictive_search.resources.collections
+    assign products = predictive_search.resources.products
+    assign product_count = products.size
+    assign has_results = false
+    if queries.size > 0 or collections.size > 0 or product_count > 0
+      assign has_results = true
+    endif
+    assign option_n = 0
+  -%}
+  {%- capture view_all_url %}{{ routes.search_url }}?q={{ terms | url_encode }}{% endcapture -%}
+
+  {%- if has_results -%}
+    {%- liquid
+      assign suggestion_count = queries.size | at_most: 5
+      assign collection_count = collections.size | at_most: 3
+      assign card_count = product_count | at_most: settings.search_products_desktop
+      assign row_count = product_count | at_most: settings.search_products_mobile
+      assign option_total = suggestion_count | plus: collection_count
+      comment
+        The announced count is what the layout shows: product cards from 768px, compact rows below.
+      endcomment
+      if product_count > 0
+        assign option_total = option_total | plus: 1 | plus: card_count | plus: row_count
+        capture status_desktop
+          echo 'search.results_status' | t: count: card_count
+        endcapture
+        capture status_mobile
+          echo 'search.results_status' | t: count: row_count
+        endcapture
+      else
+        assign suggestions_total = suggestion_count | plus: collection_count
+        capture status_desktop
+          echo 'search.suggestions_status' | t: count: suggestions_total
+        endcapture
+        assign status_mobile = status_desktop
+      endif
+      capture owned_ids
+        for i in (1..option_total)
+          echo 'ps-opt-' | append: i | append: ' '
+        endfor
+      endcapture
+    -%}
+    <div
+      class="search-results{% unless settings.search_show_price %} search-results--no-price{% endunless %}"
+      data-search-payload
+      data-status-desktop="{{ status_desktop }}"
+      data-status-mobile="{{ status_mobile }}"
+    >
+      <div
+        class="search-results__listbox"
+        role="listbox"
+        aria-label="{{ 'search.results' | t }}"
+        aria-owns="{{ owned_ids | strip }}"
+      ></div>
+
+      <div class="search-results__side">
+        {%- if queries.size > 0 -%}
+          <section class="search-group">
+            <h3 class="search-group__label text-label">{{ 'search.suggestions' | t }}</h3>
+            <ul class="search-group__list" role="list">
+              {%- for query in queries limit: 5 -%}
+                {%- assign option_n = option_n | plus: 1 -%}
+                <li class="search-option search-suggest">
+                  <a role="option" id="ps-opt-{{ option_n }}" href="{{ query.url }}" data-search-term="{{ query.text | escape }}">
+                    {%- render 'icon', name: 'search' -%}
+                    <span class="search-suggest__text">{{ query.styled_text }}</span>
+                    {%- render 'icon', name: 'arrow-up-right' -%}
+                  </a>
+                </li>
+              {%- endfor -%}
+            </ul>
+          </section>
+        {%- endif -%}
+
+        {%- if collections.size > 0 -%}
+          <section class="search-group">
+            <h3 class="search-group__label text-label">{{ 'search.collections' | t }}</h3>
+            <ul class="search-group__list" role="list">
+              {%- for collection in collections limit: 3 -%}
+                {%- assign option_n = option_n | plus: 1 -%}
+                <li class="search-option search-suggest search-suggest--collection">
+                  <a role="option" id="ps-opt-{{ option_n }}" href="{{ collection.url }}">
+                    <span class="search-suggest__text">{{ collection.title | escape | highlight: terms }}</span>
+                    <span class="search-suggest__count">{{ collection.products_count }}</span>
+                  </a>
+                </li>
+              {%- endfor -%}
+            </ul>
+          </section>
+        {%- endif -%}
+      </div>
+
+      {%- if product_count > 0 -%}
+        <div class="search-results__main">
+          <h3 class="search-results__label text-label">{{ 'search.products' | t }}</h3>
+          {%- assign option_n = option_n | plus: 1 -%}
+          <div class="search-results__all">
+            <a
+              class="search-all"
+              role="option"
+              id="ps-opt-{{ option_n }}"
+              href="{{ view_all_url }}"
+              data-search-term="{{ terms | escape }}"
+            >
+              <span>{{ 'search.view_all' | t }}</span>
+              {%- render 'icon', name: 'arrow-right' -%}
+            </a>
+          </div>
+
+          <ul class="search-products" role="list">
+            {%- for product in products limit: settings.search_products_desktop -%}
+              {%- assign option_n = option_n | plus: 1 -%}
+              {%- capture link_attrs %}role="option" id="ps-opt-{{ option_n }}"{% endcapture -%}
+              <li class="search-option search-option--card">
+                {%- render 'product-card',
+                  product: product,
+                  sizes: '173px',
+                  loading: 'lazy',
+                  heading_tag: 'h4',
+                  link_attrs: link_attrs
+                -%}
+              </li>
+            {%- endfor -%}
+          </ul>
+
+          <ul class="search-product-rows" role="list">
+            {%- for product in products limit: settings.search_products_mobile -%}
+              {%- assign option_n = option_n | plus: 1 -%}
+              {%- assign row_id = 'ps-opt-' | append: option_n -%}
+              <li class="search-option">
+                {%- render 'search-product-row', product: product, show_price: settings.search_show_price, option_id: row_id -%}
+              </li>
+            {%- endfor -%}
+          </ul>
+        </div>
+      {%- endif -%}
+    </div>
+  {%- else -%}
+    {%- liquid
+      assign trending = settings.search_trending_terms | split: ','
+      assign popular = settings.search_popular_collection
+      capture status_text
+        echo 'search.no_results_title' | t: q: terms
+      endcapture
+    -%}
+    <div class="search__empty" data-search-payload data-status="{{ status_text }}">
+      <span class="search__empty-icon" aria-hidden="true">{% render 'icon', name: 'search' %}</span>
+      <h3 class="search__empty-title">{{ 'search.no_results_title' | t: q: terms }}</h3>
+      <p class="search__empty-text">{{ 'search.no_results_text' | t }}</p>
+
+      {%- if trending.size > 0 -%}
+        <ul class="search-chips search-chips--center" role="list">
+          {%- for term in trending limit: 2 -%}
+            {%- assign term_text = term | strip -%}
+            {%- if term_text != blank -%}
+              <li>
+                <a
+                  class="search-chip"
+                  href="{{ routes.search_url }}?q={{ term_text | url_encode }}"
+                  data-search-term="{{ term_text | escape }}"
+                ><span>{{ term_text | escape }}</span></a>
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+
+      {%- if popular != blank and popular.products_count > 0 -%}
+        <section class="search__empty-more" aria-labelledby="SearchMightLikeTitle">
+          <h3 class="search-block__label text-label" id="SearchMightLikeTitle">{{ 'search.you_might_like' | t }}</h3>
+          <ul class="search-rows" role="list">
+            {%- for product in popular.products limit: 3 -%}
+              <li>{% render 'search-product-row', product: product, show_price: settings.search_show_price %}</li>
+            {%- endfor -%}
+          </ul>
+        </section>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+{%- else -%}
+  {%- liquid
+    assign limit = settings.search_products_desktop | at_least: settings.search_products_mobile | at_least: 6
+  -%}
+
+  <predictive-search
+    id="PredictiveSearch"
+    data-root="{{ routes.root_url }}"
+    data-limit="{{ limit }}"
+    data-module="{{ 'component-search.js' | asset_url }}"
+    data-stylesheet="{{ 'section-predictive-search.css' | asset_url }}"
+  >
+    <div class="search-dim" data-search-dim hidden aria-hidden="true"></div>
+
+    <dialog class="search" aria-label="{{ 'search.dialog_label' | t }}">
+      <form class="search__bar" action="{{ routes.search_url }}" method="get" role="search">
+        <div class="search__field">
+          <span class="search__icon" aria-hidden="true">{% render 'icon', name: 'search' %}</span>
+          <label class="visually-hidden" for="PredictiveSearchInput">{{ 'search.input_label' | t }}</label>
+          <input
+            class="search__input"
+            id="PredictiveSearchInput"
+            type="search"
+            name="q"
+            role="combobox"
+            aria-expanded="false"
+            aria-controls="PredictiveSearchResults"
+            aria-autocomplete="list"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            enterkeyhint="search"
+            placeholder="{{ 'search.placeholder' | t }}"
+          >
+          <button type="button" class="search__clear" data-search-clear aria-label="{{ 'search.clear_input' | t }}" hidden>
+            <span class="search__clear-label" aria-hidden="true">{{ 'search.clear' | t }}</span>
+            <span class="search__clear-icon" aria-hidden="true">{% render 'icon', name: 'x' %}</span>
+          </button>
+          <button type="button" class="search__close" data-search-close aria-label="{{ 'search.close' | t }}">
+            {%- render 'icon', name: 'x' -%}
+          </button>
+        </div>
+        <button type="button" class="search__cancel" data-search-close>{{ 'search.cancel' | t }}</button>
+      </form>
+
+      <div class="search__body" data-search-body>
+        <div data-search-start></div>
+        <div id="PredictiveSearchResults" data-search-results hidden></div>
+      </div>
+
+      <p class="visually-hidden" role="status" aria-live="polite" data-search-status></p>
+    </dialog>
+
+    <script src="{{ 'component-product-form.js' | asset_url }}" type="module" defer></script>
+  </predictive-search>
+
+  {%- comment -%}
+    The search module and its styles load on the first hover, focus or click of a search icon. Until then each icon is
+    its plain /search link dressed as the button it becomes; a click made while loading opens search once it is in, and
+    if loading fails the link is followed. Modified clicks keep opening /search.
+  {%- endcomment -%}
+  <script type="module">
+    import { on, whenStyled } from '@theme/global';
+
+    const host = document.getElementById('PredictiveSearch');
+    const intent = new AbortController();
+    const { signal } = intent;
+    let loading;
+    let pending = false;
+    // Another overlay opened while search was loading: the shopper moved on.
+    on('overlay:change', ({ detail }) => detail.open && (pending = false));
+
+    const add = (rel, href) => {
+      const link = Object.assign(document.createElement('link'), { rel, href });
+      const card = document.querySelector('[data-card-css]');
+      if (card) card.before(link);
+      else document.head.append(link);
+      return link;
+    };
+
+    const load = () =>
+      (loading ??= (async () => {
+        add('modulepreload', host.dataset.module);
+        // Styles first: defining the element before them would allow an unstyled dialog.
+        await new Promise((resolve, reject) => {
+          const link = add('stylesheet', host.dataset.stylesheet);
+          link.onload = resolve;
+          link.onerror = () => {
+            link.remove();
+            reject(new Error('stylesheet'));
+          };
+        });
+        await import(host.dataset.module);
+        intent.abort(); // <predictive-search> handles the icons from here
+      })().catch((error) => {
+        loading = undefined;
+        throw error;
+      }));
+
+    const warm = () => load().then(() => host.prefetch(), () => {});
+
+    for (const opener of document.querySelectorAll('[data-search-open]')) {
+      opener.setAttribute('role', 'button');
+      opener.setAttribute('aria-expanded', 'false');
+      opener.addEventListener('pointerenter', warm, { signal });
+      opener.addEventListener('focus', warm, { signal });
+      opener.addEventListener('keydown', (event) => event.key === ' ' && (event.preventDefault(), opener.click()), { signal });
+      opener.addEventListener(
+        'click',
+        (event) => {
+          if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          if (pending) return;
+          pending = true;
+          load().then(
+            () => pending && whenStyled(() => ((pending = false), host.open(opener))),
+            () => pending && location.assign(opener.href),
+          );
+        },
+        { signal },
+      );
+    }
+  </script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.predictive_search.name",
+  "settings": []
+}
+{% endschema %}

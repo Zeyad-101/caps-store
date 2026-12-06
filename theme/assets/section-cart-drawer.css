@@ -1,0 +1,1405 @@
+/*
+ * Cart drawer. Penpot CART/00-03 (notes section 7), spec section 11.
+ * A modal <dialog> from the right: 480px drawer from 768px, a full-width sheet below. The header and the
+ * footer are flex rows around a scrolling body, so they never move. The slide uses transform only; JS adds
+ * `.is-open` one frame after showModal() so the slide has a starting frame.
+ */
+
+.cart-drawer {
+  --cart-pad: 16px;
+  --cart-slide: 320ms;
+  --cart-img-w: 76px;
+  --cart-img-h: calc(var(--cart-img-w) * var(--product-media-h, 1.25)); /* follows Theme settings → Product photo shape */
+
+  inset-block: 0;
+  inset-inline: auto 0;
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100vh;
+  block-size: 100dvh;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  touch-action: pan-y;
+  transform: translateX(100%);
+  transition: transform var(--cart-slide) ease-out;
+
+  &:dir(rtl) {
+    transform: translateX(-100%);
+  }
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &.is-open {
+    transform: none;
+  }
+
+  &::backdrop {
+    background: rgb(0 0 0 / 0.55);
+    opacity: 0;
+    transition: opacity var(--cart-slide) ease-out;
+  }
+
+  &.is-open::backdrop {
+    opacity: 1;
+  }
+
+  @media (min-width: 768px) {
+    --cart-pad: 24px;
+    --cart-slide: 360ms;
+    --cart-img-w: 88px;
+    --cart-img-h: calc(var(--cart-img-w) * var(--product-media-h, 1.25));
+
+    inline-size: 480px;
+    box-shadow: var(--shadow-drawer);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &::backdrop {
+      transition: none;
+    }
+  }
+}
+
+.cart-drawer__inner {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+
+  &.is-fading {
+    animation: cart-fade 200ms ease-out;
+  }
+}
+
+@keyframes cart-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Header ---------- */
+
+.cart-drawer__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  block-size: 72px;
+  padding-inline: var(--cart-pad);
+  border-block-end: 1px solid var(--color-fog);
+}
+
+.cart-drawer__title {
+  min-inline-size: 0;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 1.2;
+  text-transform: uppercase;
+
+  @media (min-width: 768px) {
+    font-size: 24px;
+  }
+
+  /* Programmatic focus target (like <main>): the dialog name is announced, no ring needed. */
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: none;
+  }
+}
+
+.cart-drawer__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  border: 1px solid var(--color-fog);
+  border-radius: 50%;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 18px;
+}
+
+/* ---------- Scrolling body ---------- */
+
+.cart-drawer__scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 24px;
+  min-block-size: 0;
+  padding: 20px var(--cart-pad) 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* touch-action only inherits up to the nearest scroll container: repeat it so a sideways swipe reaches the dialog. */
+  touch-action: pan-y;
+}
+
+/* ---------- Free shipping ---------- */
+
+.cart-shipping {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block-end: 24px;
+  border-block-end: 1px solid var(--color-fog);
+}
+
+.cart-shipping__message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6667;
+
+  & strong {
+    font-weight: 700;
+  }
+}
+
+/* Volt is a fill here, never text: the ink check sits on it. */
+.cart-shipping__check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 50%;
+  background: var(--color-volt);
+  color: var(--color-ink);
+  font-size: 12px;
+}
+
+.cart-shipping__track {
+  block-size: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-fog);
+}
+
+.cart-shipping__fill {
+  inline-size: 100%;
+  block-size: 100%;
+  background: var(--color-volt);
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left center;
+  transition: transform 400ms ease-out;
+
+  &:dir(rtl) {
+    transform-origin: right center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* ---------- Buttons ---------- */
+
+.cart-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 56px;
+  padding-inline: 24px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: var(--text-button-size);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: var(--text-button-tracking);
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.cart-button--primary {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.cart-button--secondary {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+@media (hover: hover) {
+  .cart-button--primary:hover {
+    background: var(--color-volt);
+    color: var(--color-ink);
+  }
+
+  .cart-button--secondary:hover {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+}
+
+/* ---------- Cart lines (snippets/cart-line.liquid) ---------- */
+
+.cart-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cart-line {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--cart-img-w) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.cart-line__media {
+  display: block;
+  inline-size: var(--cart-img-w);
+  block-size: var(--cart-img-h);
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--color-fog);
+}
+
+.cart-line__media .cart-line__image {
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  object-fit: cover;
+}
+
+.cart-line__info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.cart-line__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cart-line__title {
+  min-inline-size: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.cart-line__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cart-line__remove {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  margin-block-start: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 18px;
+}
+
+/* The variant pill is a native <select> stretched over a pill; the chevron is decoration on top of it. */
+.cart-line__variant {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  max-inline-size: 100%;
+  block-size: 32px;
+  border: 1px solid var(--color-fog);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  color: var(--color-ink);
+
+  &:has(:focus-visible) {
+    border-color: var(--color-ink);
+  }
+}
+
+.cart-line__select {
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 100%;
+  padding-block: 0;
+  padding-inline: 12px 32px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  appearance: none;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.cart-line__chevron {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 10px;
+  display: grid;
+  font-size: 14px;
+  pointer-events: none;
+  translate: 0 -50%;
+}
+
+.cart-line__bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-start: auto;
+}
+
+.cart-line__stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  block-size: 36px;
+  padding-inline: 4px;
+  border: 1px solid var(--color-fog);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+}
+
+/* 28px visible circle; the pseudo-element grows the hit area to 40px. */
+.cart-line__step {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 14px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+}
+
+.cart-line__remove::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.cart-line__qty {
+  inline-size: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+  }
+}
+
+.cart-line__prices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.cart-line__price {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.cart-line__compare {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3333;
+  color: var(--color-concrete);
+  text-decoration: line-through;
+}
+
+/* Inline error under the line: 2px ink border + alert icon + bold text (never red). Filled by <cart-line>. */
+.cart-line__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 2px solid var(--color-ink);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+
+  & .icon {
+    flex: none;
+    margin-block-start: 1px;
+    font-size: 14px;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+/* Updating: image and info drop to 40%, a 28px white disc with a ring spinner sits on the image. */
+.cart-line__spinner {
+  position: absolute;
+  inset-block-start: calc(var(--cart-img-h) / 2 - 14px);
+  inset-inline-start: calc(var(--cart-img-w) / 2 - 14px);
+  display: none;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  background: var(--color-paper);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border: 2px solid var(--color-fog);
+    border-block-start-color: var(--color-ink);
+    border-radius: 50%;
+    animation: cart-spin 700ms linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before {
+      animation: none;
+      border-color: var(--color-ink);
+    }
+  }
+}
+
+@keyframes cart-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cart-line__step:disabled,
+.cart-line__remove:disabled,
+.cart-line__qty:disabled {
+  cursor: default;
+}
+
+.cart-line.is-updating {
+  .cart-line__media,
+  .cart-line__info {
+    opacity: 0.4;
+  }
+
+  .cart-line__spinner {
+    display: block;
+  }
+}
+
+/* ---------- Summary ---------- */
+
+.cart-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+
+.cart-summary__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: 22px;
+  font-size: 14px;
+  line-height: 1.4286;
+
+  & dt {
+    font-weight: 400;
+  }
+
+  & dd {
+    margin: 0;
+    font-weight: 500;
+    text-align: end;
+  }
+}
+
+.cart-summary__code {
+  color: var(--color-concrete);
+}
+
+.cart-summary__row--total {
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--color-fog);
+  font-size: 18px;
+  font-weight: 700;
+
+  & dt,
+  & dd {
+    font-weight: 700;
+  }
+}
+
+/* Volt chip with ink text (Volt is never text on white). */
+.cart-chip {
+  display: inline-flex;
+  align-items: center;
+  block-size: 22px;
+  padding-inline: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-volt);
+  color: var(--color-ink);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+/* ---------- Sticky footer ---------- */
+
+.cart-drawer__footer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px var(--cart-pad) max(20px, env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--color-fog);
+  background: var(--color-paper);
+  box-shadow: 0 -12px 24px rgb(0 0 0 / 0.1);
+}
+
+.cart-drawer__total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.cart-drawer__checkout {
+  margin: 0;
+}
+
+.cart-drawer__cod {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.3333;
+  text-align: center;
+
+  & .icon {
+    font-size: 16px;
+  }
+}
+
+/* ---------- Empty state ---------- */
+
+.cart-drawer__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 0 8px;
+  text-align: center;
+}
+
+.cart-empty__icon {
+  display: grid;
+  place-items: center;
+  inline-size: 96px;
+  block-size: 96px;
+  border-radius: 50%;
+  background: var(--color-fog);
+  font-size: 40px;
+}
+
+.cart-empty__title {
+  max-inline-size: 320px;
+  font-family: var(--font-heading);
+  font-size: 28px;
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 1.1;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: none;
+  }
+}
+
+.cart-empty__text {
+  max-inline-size: 320px;
+  font-size: 14px;
+  line-height: 1.4286;
+  color: var(--color-concrete);
+}
+
+.cart-empty__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  inline-size: min(320px, 100%);
+  padding-block-start: 8px;
+}
+
+.cart-best {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-block: 24px 8px;
+  border-block-start: 1px solid var(--color-fog);
+}
+
+.cart-best__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cart-best__title {
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.cart-best__all {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cart-best__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  /* Mobile-size cards at every width (Penpot: 173px cards inside the drawer). */
+  & .product-card {
+    --card-radius: 12px;
+    --card-gap: 10px;
+    --card-info-gap: 6px;
+    --card-control: 32px;
+    --card-inset: 8px;
+    --card-swatch: 10px;
+    --card-swatch-gap: 5px;
+  }
+}
+
+/* ---------- Accessory suggestions (snippets/cart-suggestions.liquid, cart-suggestion.liquid) ---------- */
+
+.cart-suggest,
+.cart-look {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cart-suggest__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cart-suggest__title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.cart-suggest__chip {
+  block-size: 24px;
+  padding-inline: 10px;
+  letter-spacing: 0.12em;
+}
+
+/*
+ * The two sideways rows bleed to the drawer edges and snap to cards. pan-x pan-y (plus data-swipe-ignore, which the
+ * drawer's swipe-to-close honours) lets the row take horizontal drags instead of the drawer's pan-y.
+ */
+/* [role='list'] raises the specificity above base.css's ul[role='list'] reset, which would zero the bleed. */
+.cart-suggest__list[role='list'],
+.cart-look__list[role='list'] {
+  display: flex;
+  gap: 8px;
+  margin: 0 calc(var(--cart-pad) * -1);
+  padding: 0 var(--cart-pad);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  list-style: none;
+  scroll-padding-inline: var(--cart-pad);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  touch-action: pan-x pan-y;
+}
+
+.cart-suggest__item {
+  flex: none;
+  inline-size: 148px;
+  scroll-snap-align: start;
+}
+
+.cart-suggest__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  block-size: 100%;
+  padding: 8px 8px 12px;
+  border: 1px solid var(--color-fog);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+.cart-suggest__media {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--color-fog);
+}
+
+.cart-suggest__image-link {
+  display: block;
+  block-size: 100%;
+}
+
+.cart-suggest__media .cart-suggest__image {
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  object-fit: cover;
+}
+
+/* Volt on ink, never on white. */
+.cart-suggest__badge {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: 6px;
+  padding: 4px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-volt);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.cart-suggest__name {
+  display: -webkit-box;
+  min-block-size: 2.6em;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.cart-suggest__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cart-suggest__prices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+
+.cart-suggest__price {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.cart-suggest__compare {
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--color-concrete);
+}
+
+.cart-suggest__form {
+  display: contents;
+}
+
+.cart-suggest__add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 32px;
+  margin-block-start: auto;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  &[aria-busy='true'] {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  &[aria-disabled='true'] {
+    cursor: default;
+  }
+}
+
+.cart-suggest__add-idle,
+.cart-suggest__add-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  & .icon {
+    font-size: 14px;
+  }
+}
+
+.cart-suggest__add-done,
+.is-added .cart-suggest__add-idle {
+  display: none;
+}
+
+/* Added: Volt fill with ink text and check. */
+.is-added .cart-suggest__add {
+  background: var(--color-volt);
+  color: var(--color-ink);
+}
+
+.is-added .cart-suggest__add-done {
+  display: inline-flex;
+}
+
+@media (hover: hover) {
+  .cart-suggest__add:hover:not([aria-disabled='true']) {
+    background: var(--color-volt);
+    color: var(--color-ink);
+  }
+}
+
+/* ---------- Complete your look (snippets/cart-look.liquid, sections/cart-drawer-look.liquid) ---------- */
+
+.cart-look[hidden] {
+  display: none;
+}
+
+.cart-look__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cart-look__title {
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.cart-look__arrows {
+  display: flex;
+  gap: 4px;
+}
+
+.cart-look__arrow {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 18px;
+  cursor: pointer;
+
+  &[aria-disabled='true'] {
+    opacity: 0.3;
+    cursor: default;
+  }
+}
+
+.cart-look__item {
+  flex: none;
+  inline-size: 300px;
+  scroll-snap-align: start;
+}
+
+.cart-look__card {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 12px;
+  block-size: 100%;
+  min-block-size: 88px;
+  padding: 10px 12px 10px 10px;
+  border: 1px solid var(--color-fog);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+.cart-look__image-link {
+  display: block;
+  inline-size: 68px;
+  block-size: 68px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--color-fog);
+}
+
+.cart-look__image-link .cart-look__image {
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  object-fit: cover;
+}
+
+.cart-look__info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.cart-look__name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.cart-look__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cart-look__price {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cart-look__form {
+  display: contents;
+}
+
+.cart-look__add {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: 16px;
+  cursor: pointer;
+
+  &[aria-busy='true'] {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+}
+
+@media (hover: hover) {
+  .cart-look__add:hover {
+    background: var(--color-volt);
+    color: var(--color-ink);
+  }
+}
+
+.cart-look__error {
+  grid-column: 1 / -1;
+}
+
+/* ---------- Discount, note, gift wrap (snippets/cart-extras.liquid) ---------- */
+
+.cart-extras {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cart-discount {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cart-discount__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.cart-discount__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The 1px fog border is an inset shadow so the 2px ink error state does not move the text. */
+.cart-discount__field {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  block-size: 48px;
+  padding-inline: 14px;
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  box-shadow: inset 0 0 0 1px var(--color-concrete);
+
+  & .icon {
+    font-size: 16px;
+  }
+
+  /* The transparent outline is what forced-colors mode draws (the ring is a box-shadow), as in base.css. */
+  &:has(:focus-visible) {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    box-shadow:
+      inset 0 0 0 1px var(--color-fog),
+      var(--focus-ring);
+  }
+
+  &:has([aria-invalid='true']) {
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+
+  &:has([aria-invalid='true']:focus-visible) {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    box-shadow:
+      inset 0 0 0 2px var(--color-ink),
+      var(--focus-ring);
+  }
+}
+
+/* 16px on small screens: anything smaller makes iOS zoom the page when the field takes focus. */
+.cart-discount__input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+
+  @media (min-width: 768px) {
+    font-size: 14px;
+  }
+
+  &::placeholder {
+    color: var(--color-concrete);
+    font-weight: 400;
+  }
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: none;
+  }
+}
+
+.cart-discount__apply {
+  flex: none;
+  block-size: 44px;
+  padding-inline: 24px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  &[aria-busy='true'] {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+}
+
+@media (hover: hover) {
+  .cart-discount__apply:hover {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+}
+
+.cart-discount__error,
+.cart-extras__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+
+  & .icon {
+    flex: none;
+    font-size: 14px;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.cart-discount__applied {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.cart-discount__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: 44px;
+}
+
+/* Volt tag with ink text (Volt is never text on white). */
+.cart-discount__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  block-size: 32px;
+  padding-inline: 10px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-volt);
+  color: var(--color-ink);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+
+  & > .icon {
+    font-size: 14px;
+  }
+}
+
+.cart-discount__tag-text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cart-discount__remove {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: 10px;
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+}
+
+.cart-discount__amount {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cart-note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cart-note__input {
+  inline-size: 100%;
+  block-size: 80px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-concrete);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  resize: none;
+
+  @media (min-width: 768px) {
+    font-size: 14px;
+  }
+
+  &::placeholder {
+    color: var(--color-concrete);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--color-ink);
+    box-shadow: inset 0 0 0 1px var(--color-ink);
+  }
+
+  &[aria-invalid='true']:focus-visible {
+    box-shadow:
+      inset 0 0 0 1px var(--color-ink),
+      var(--focus-ring);
+  }
+}
+
+.cart-gift {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cart-gift__label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 32px;
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.cart-gift__box {
+  position: relative;
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  margin: 0;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 4px;
+  background: var(--color-paper);
+  cursor: pointer;
+  appearance: none;
+
+  &:checked {
+    background: var(--color-ink);
+  }
+
+  &:checked::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 1px;
+    inset-inline-start: 5px;
+    inline-size: 5px;
+    block-size: 10px;
+    border: solid var(--color-paper);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+}
+
+.cart-gift__price {
+  color: var(--color-concrete);
+}

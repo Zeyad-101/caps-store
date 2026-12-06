@@ -1,0 +1,107 @@
+{% doc %}
+  Footer newsletter signup: pill field + Volt submit circle, and one message line under it (the legal note,
+  swapped for the error or the confirmation). <newsletter-form> (assets/component-newsletter.js) adds the ajax
+  submit; without JS the form posts normally and the states below come from form.posted_successfully? and
+  form.errors. Styles: assets/component-newsletter.css.
+
+  @param {string} section_id - Id of the section that renders the form, to make element ids unique
+  @param {string} [note] - Legal note HTML shown under the field while idle
+  @param {string} [tags] - Customer tags the signup adds (comma separated). Default: newsletter
+  @param {boolean} [phone] - Also ask for a phone number. Shopify's customer form ignores a phone field, so the
+    number travels as an extra customer tag, phone-<digits> (Customers → the customer → Tags). Tags are added to a
+    customer, never replaced, so a second signup cannot wipe anything (the old customer-note approach could overwrite
+    a note the team wrote). The tag is written by assets/component-newsletter.js; without JavaScript the email still
+    signs up but the phone is not sent.
+
+  @example
+  {% render 'newsletter-form', section_id: section.id, note: newsletter_note %}
+{% enddoc %}
+
+{{ 'component-newsletter.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign input_id = 'NewsletterEmail-' | append: section_id
+  assign error_id = 'NewsletterError-' | append: section_id
+  assign form_id = 'NewsletterForm-' | append: section_id
+  assign phone_id = 'NewsletterPhone-' | append: section_id
+  assign signup_tags = tags | default: 'newsletter'
+-%}
+
+{%- comment -%}
+  The form object only exists inside the form tag, but data-state belongs on the wrapper: capture the form first,
+  then print it. assign inside the tag is visible afterwards.
+{%- endcomment -%}
+{%- assign state = 'idle' -%}
+{%- capture newsletter_form -%}
+  {%- form 'customer', id: form_id, class: 'newsletter__form' -%}
+    {%- if form.posted_successfully? -%}
+      {%- assign state = 'success' -%}
+    {%- elsif form.errors -%}
+      {%- assign state = 'error' -%}
+    {%- endif -%}
+    <input type="hidden" name="contact[tags]" value="{{ signup_tags | escape }}" data-signup-tags data-base="{{ signup_tags | escape }}">
+    <input type="hidden" name="contact[accepts_marketing]" value="true">
+    {%- if phone -%}
+      <label class="visually-hidden" for="{{ phone_id }}">{{ 'footer.newsletter.phone_label' | t }}</label>
+      <div class="newsletter__field newsletter__field--plain">
+        <input
+          class="newsletter__input"
+          type="tel"
+          id="{{ phone_id }}"
+          placeholder="{{ 'footer.newsletter.phone_placeholder' | t }}"
+          autocomplete="tel"
+          inputmode="tel"
+          required
+          pattern="[+]?[0-9٠-٩۰-۹\s\-]{10,24}"
+          data-phone
+          data-invalid="{{ 'footer.newsletter.phone_invalid' | t }}"
+          aria-describedby="{{ error_id }}"
+        >
+      </div>
+    {%- endif -%}
+    <label class="visually-hidden" for="{{ input_id }}">{{ 'footer.newsletter.label' | t }}</label>
+    <div class="newsletter__field">
+      <input
+        class="newsletter__input"
+        type="email"
+        id="{{ input_id }}"
+        name="contact[email]"
+        placeholder="{{ 'footer.newsletter.placeholder' | t }}"
+        autocomplete="email"
+        autocapitalize="off"
+        spellcheck="false"
+        required
+        pattern="[^@\s]+@[^@\s]+\.[^@\s]{2,}"
+        aria-describedby="{{ error_id }}"
+        {% if state == 'error' %}aria-invalid="true"{% endif %}
+      >
+      <button class="newsletter__submit" type="submit" aria-label="{{ 'footer.newsletter.submit' | t }}">
+        {%- render 'icon', name: 'arrow-right' -%}
+        {%- render 'icon', name: 'check' -%}
+      </button>
+    </div>
+
+    <div class="newsletter__messages">
+      {%- if note != blank -%}
+        <div class="newsletter__note">{{ note }}</div>
+      {%- endif -%}
+      <p class="newsletter__error" id="{{ error_id }}" role="alert">
+        {%- render 'icon', name: 'alert-circle' -%}
+        <span data-newsletter-error>{% if state == 'error' %}{{ 'footer.newsletter.invalid' | t }}{% endif %}</span>
+      </p>
+      <p class="newsletter__success" role="status">
+        <span class="newsletter__dot" aria-hidden="true"></span>
+        <span data-newsletter-success>{% if state == 'success' %}{{ 'footer.newsletter.success' | t }}{% endif %}</span>
+      </p>
+    </div>
+  {%- endform -%}
+{%- endcapture -%}
+
+<newsletter-form
+  class="newsletter"
+  data-state="{{ state }}"
+  data-invalid="{{ 'footer.newsletter.invalid' | t }}"
+  data-success="{{ 'footer.newsletter.success' | t }}"
+>
+  {{- newsletter_form -}}
+</newsletter-form>

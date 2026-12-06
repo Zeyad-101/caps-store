@@ -1,0 +1,156 @@
+{% doc %}
+  Shared <head> content for layout/theme.liquid and layout/password.liquid.
+  Order matters (see M0 design spec section 4): charset/viewport/canonical/meta,
+  fonts, colour tokens, base.css, global.js. Each layout renders content_for_header
+  right after this snippet.
+
+  @example
+  {% render 'head' %}
+{% enddoc %}
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="canonical" href="{{ canonical_url }}">
+{%- if settings.favicon != blank %}
+  <link rel="icon" type="image/png" href="{{ settings.favicon | image_url: width: 96, height: 96 }}">
+  <link rel="apple-touch-icon" href="{{ settings.favicon | image_url: width: 180, height: 180 }}">
+{%- endif %}
+{% render 'meta-tags' %}
+
+{%- comment -%}
+  Fonts. Default: self-hosted Archivo and Outfit (WOFF2, Latin), preloaded. Outfit is variable. Archivo is one
+  static instance, weight 900 and width 125% (the only style headings use), made from the variable file with
+  fontTools: `fonttools varLib.instancer <variable>.woff2 wght=900 wdth=125`. Another heading weight or width
+  needs another file.
+  When use_shopify_fonts is on, the two font_picker settings are used instead and
+  nothing is preloaded.
+{%- endcomment -%}
+{%- assign heading_family = "'Archivo', 'Archivo Fallback', 'Archivo Fallback Arial', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" -%}
+{%- assign body_family = "'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" -%}
+
+{%- if settings.use_shopify_fonts -%}
+  {%- assign heading_font = settings.heading_font -%}
+  {%- assign body_font = settings.body_font -%}
+  {%- if heading_font != blank -%}
+    {%- capture heading_family %}{{ heading_font.family | json }}, {{ heading_font.fallback_families }}{% endcapture -%}
+  {%- endif -%}
+  {%- if body_font != blank -%}
+    {%- capture body_family %}{{ body_font.family | json }}, {{ body_font.fallback_families }}{% endcapture -%}
+  {%- endif -%}
+  {% style %}
+    {% if heading_font != blank %}{{ heading_font | font_face: font_display: 'swap' }}{% endif %}
+    {% if body_font != blank %}{{ body_font | font_face: font_display: 'swap' }}{% endif %}
+  {% endstyle %}
+{%- else -%}
+  {%- comment -%}
+    Only the heading font is preloaded (it paints the hero h1); Outfit (body copy) loads from the @font-face below so
+    it does not compete with the LCP image. Font preloads need crossorigin or the file is fetched twice.
+  {%- endcomment -%}
+  {{ 'archivo-900-125.woff2' | asset_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }}
+  <style>
+    /* Metric-matched fallbacks while Archivo loads (measured: Archivo 900 / 125% is 17.1% wider than Arial Black and
+       32.7% wider than Arial; ascent 0.88, descent 0.21), so the swap does not reflow headings (CLS). */
+    @font-face {
+      font-family: 'Archivo Fallback';
+      src: local('Arial Black'), local('ArialMT-Black');
+      size-adjust: 117.1%;
+      ascent-override: 75.2%;
+      descent-override: 17.9%;
+      line-gap-override: 0%;
+    }
+    @font-face {
+      font-family: 'Archivo Fallback Arial';
+      src: local('Arial Bold'), local('Arial-BoldMT'), local('Arial');
+      size-adjust: 132.7%;
+      ascent-override: 66.3%;
+      descent-override: 15.8%;
+      line-gap-override: 0%;
+    }
+    @font-face {
+      font-family: 'Archivo';
+      src: url('{{ 'archivo-900-125.woff2' | asset_url }}') format('woff2');
+      font-weight: 900;
+      font-stretch: 125%;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Outfit';
+      src: url('{{ 'outfit-var.woff2' | asset_url }}') format('woff2');
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+  </style>
+{%- endif %}
+
+{%- comment -%} Emitted with the style tag (not a plain style element) so the theme editor live-previews colour edits. {%- endcomment -%}
+{% style %}
+  :root {
+    --font-heading: {{ heading_family }};
+    --font-body: {{ body_family }};
+    --color-ink: {{ settings.color_ink | default: '#000000' }};
+    --color-paper: {{ settings.color_paper | default: '#FFFFFF' }};
+    --color-volt: {{ settings.color_volt | default: '#00FF00' }};
+    --color-carbon: {{ settings.color_carbon | default: '#0D0D0D' }};
+    --color-concrete: {{ settings.color_concrete | default: '#757575' }};
+    --color-fog: {{ settings.color_fog | default: '#E6E6E6' }};
+    {%- comment -%} Product photo frames (cards, gallery, quick view, cart): Theme settings → Features → Product photo shape. {%- endcomment -%}
+    {%- case settings.product_image_shape -%}
+      {%- when 'portrait' -%}--product-media-ratio: 4 / 5; --product-media-h: 1.25;
+      {%- when 'square' -%}--product-media-ratio: 1 / 1; --product-media-h: 1;
+      {%- else -%}--product-media-ratio: 4 / 3; --product-media-h: 0.75;
+    {%- endcase %}
+  }
+{% endstyle %}
+
+{{ 'base.css' | asset_url | stylesheet_tag }}
+{{ 'component-motion.css' | asset_url | stylesheet_tag }}
+{%- comment -%}
+  Product photo morph between pages (component-motion.css). Only the clicked card's photo and the product page's first
+  photo get the shared view-transition name, only for that one navigation, so no name is ever duplicated on a page.
+  Inline and tiny because pagereveal fires before deferred scripts run.
+{%- endcomment -%}
+<script>
+  (function () {
+    if (!window.matchMedia || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var KEY = 'demo:morph', picked = null;
+    addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href*="/products/"]');
+      var card = a && a.closest('.product-card');
+      picked = card && card.querySelector('.product-card__image:not(.product-card__image--hover)');
+    }, true);
+    addEventListener('pageswap', function (e) {
+      var to = e.activation && e.activation.entry && e.activation.entry.url;
+      if (!e.viewTransition || !picked || (to && to.indexOf('/products/') < 0)) return;
+      picked.style.viewTransitionName = 'demo-product';
+      try { sessionStorage.setItem(KEY, '1'); } catch (_) {}
+    });
+    addEventListener('pagereveal', function (e) {
+      // A page restored by Back still has the last photo named; a second named photo would cancel the next transition.
+      if (picked) { picked.style.viewTransitionName = ''; picked = null; }
+      var go;
+      try { go = sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY); } catch (_) {}
+      if (!e.viewTransition || !go) return;
+      var img = document.querySelector('.product-gallery__slide:not([hidden]) .product-gallery__image');
+      if (!img) return;
+      img.style.viewTransitionName = 'demo-product';
+      e.viewTransition.finished.finally(function () { img.style.viewTransitionName = ''; });
+    });
+  })();
+</script>
+{%- comment -%} Import map: every module imports shared code as '@theme/...', so the page has one bus instance and every URL carries its version (an unversioned relative import would load a second or a stale copy). Add an entry when a new shared module appears. global.js alone imports its core relatively (Node unit tests import it), so that unversioned URL is remapped to the versioned one. Written as plain quoted strings, not | json, because json escapes slashes and theme dev cannot rewrite those URLs. The modulepreload links must stay after the import map. {%- endcomment -%}
+{%- liquid
+  assign scroll_lock_url = 'scroll-lock-core.js' | asset_url
+  assign scroll_lock_path = scroll_lock_url | split: '?' | first
+-%}
+<script type="importmap">
+  {"imports": {"@theme/global": "{{ 'global.js' | asset_url }}", "{{ scroll_lock_path }}": "{{ scroll_lock_url }}", "@theme/cart-core": "{{ 'cart-core.js' | asset_url }}", "@theme/cart-extras": "{{ 'component-cart-extras.js' | asset_url }}", "@theme/search-core": "{{ 'search-core.js' | asset_url }}", "@theme/countdown-core": "{{ 'countdown-core.js' | asset_url }}", "@theme/delivery-core": "{{ 'delivery-core.js' | asset_url }}", "@theme/phone-core": "{{ 'phone-core.js' | asset_url }}", "@theme/hero-core": "{{ 'hero-core.js' | asset_url }}", "@theme/feature-strip-core": "{{ 'feature-strip-core.js' | asset_url }}", "@theme/ugc-core": "{{ 'ugc-core.js' | asset_url }}", "@theme/modal-core": "{{ 'modal-core.js' | asset_url }}", "@theme/notify-popup-core": "{{ 'notify-popup-core.js' | asset_url }}", "@theme/collection": "{{ 'component-collection.js' | asset_url }}", "@theme/money-core": "{{ 'money-core.js' | asset_url }}", "@theme/product": "{{ 'component-product.js' | asset_url }}"{% if settings.enable_wishlist %}, "@theme/wishlist": "{{ 'wishlist.js' | asset_url }}", "@theme/wishlist-core": "{{ 'wishlist-core.js' | asset_url }}"{% endif %}}}
+</script>
+<script>window.theme = { moneyFormat: '{' + '{amount}' + '} ' + {{ cart.currency.iso_code | json }} };</script>
+<link rel="modulepreload" href="{{ 'global.js' | asset_url }}">
+<link rel="modulepreload" href="{{ scroll_lock_url }}">
+{%- if request.page_type != 'password' %}
+  <link rel="modulepreload" href="{{ 'cart-core.js' | asset_url }}">
+{%- endif %}
+<script src="{{ 'global.js' | asset_url }}" type="module" defer></script>

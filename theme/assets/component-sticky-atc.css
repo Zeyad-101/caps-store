@@ -1,0 +1,104 @@
+/*
+ * Phone sticky add-to-cart bar (Penpot PDP / 03): dark glass, fixed to the bottom, slides up once the main Add to
+ * cart button scrolls out of view (component-product.js toggles .is-visible and --sticky-atc-offset on <html>, which
+ * lifts the floating WhatsApp button). Hidden from 1024px.
+ */
+
+.sticky-atc {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: calc(var(--z-whatsapp) + 1);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  color: var(--color-paper);
+  transform: translateY(110%);
+  visibility: hidden;
+
+  &.is-visible {
+    transform: none;
+    visibility: visible;
+  }
+
+  @media (min-width: 1024px) {
+    display: none;
+  }
+}
+
+.sticky-atc__thumb {
+  flex: none;
+  inline-size: 48px;
+  block-size: 48px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--color-carbon);
+
+  & img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+}
+
+.sticky-atc__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.sticky-atc__title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sticky-atc .product-price {
+  gap: 6px;
+}
+
+.sticky-atc .product-price__current {
+  font-size: 14px;
+}
+
+.sticky-atc .product-price__compare {
+  font-size: 12px;
+  color: var(--color-paper); /* full white: 0.6 on the glass read at 2.8:1 */
+}
+
+.sticky-atc .product-price__save {
+  display: none;
+}
+
+.sticky-atc__add {
+  flex: none;
+  min-block-size: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sticky-atc {
+    transition: transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+}

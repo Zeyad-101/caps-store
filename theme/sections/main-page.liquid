@@ -1,0 +1,21 @@
+{%- comment -%}
+  A content page (About and any page the owner adds): the title (h1) and the page content in readable type (.rte,
+  72 characters wide). Styles: assets/section-pages.css.
+{%- endcomment -%}
+{{ 'section-pages.css' | asset_url | stylesheet_tag }}
+
+<div class="page-shell container">
+  <header class="page-header">
+    <h1 class="page-header__title text-h1 visually-hidden">{{ page.title | escape }}</h1>
+  </header>
+  {%- if page.content != blank -%}
+    <div class="rte page-shell__content">{{ page.content }}</div>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.main_page.name",
+  "settings": []
+}
+{% endschema %}

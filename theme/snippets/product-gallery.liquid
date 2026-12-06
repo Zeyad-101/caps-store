@@ -1,0 +1,129 @@
+{% doc %}
+  Product gallery (Penpot "03 — Product Page", PDP / 01). One scroll-snap strip of the product's media, one item per
+  view: swipe on phones (dots under it), thumbnails in a column on the left from 1024px (aria-current on the active
+  one), a counter and previous / next buttons. A click on an image opens the full-screen lightbox (2048px).
+  Media: images use responsive-image; Shopify videos play inline (poster, controls, preload none); YouTube / Vimeo
+  load only when their play button is pressed; 3D models show their preview image.
+  The first media is eager with fetchpriority high (the page's LCP). All others are lazy.
+  Colour grouping: with `group_by_color`, media whose alt text equals a colour value (any case) shows only for that
+  colour; media with an empty alt always shows. The selected colour's set is rendered visible from the server;
+  component-product.js swaps sets on variant change.
+
+  @param {product} product - The product.
+  @param {string} section_id - The section id (ids and events).
+  @param {boolean} [group_by_color] - Show only the selected colour's media (alt-text convention).
+
+  @example
+  {% render 'product-gallery', product: product, section_id: section.id, group_by_color: true %}
+{% enddoc %}
+
+{%- liquid
+  assign variant = product.selected_or_first_available_variant
+  assign color_option = product.options_by_name['Color'] | default: product.options_by_name['Colour']
+  assign color_values = ''
+  assign current_color = ''
+  if group_by_color and color_option != blank
+    assign color_values = color_option.values | join: '|' | downcase | prepend: '|' | append: '|'
+    assign color_key = 'option' | append: color_option.position
+    assign current_color = variant[color_key] | downcase
+  endif
+  assign media_total = product.media.size
+  assign gallery_id = 'ProductGallery-' | append: section_id
+-%}
+
+{%- if media_total > 0 -%}
+  <product-gallery class="product-gallery" id="{{ gallery_id }}" data-section-id="{{ section_id }}"{% if group_by_color %} data-group-color{% endif %} aria-roledescription="{{ 'products.gallery.label' | t }}" role="region" aria-label="{{ 'products.gallery.label' | t }}">
+    {%- if media_total > 1 -%}
+      <ul class="product-gallery__thumbs" role="list">
+        {%- for media in product.media -%}
+          {%- liquid
+            assign alt_key = media.alt | downcase | strip
+            assign hide = false
+            if color_values != '' and alt_key != blank
+              assign alt_token = '|' | append: alt_key | append: '|'
+              if color_values contains alt_token and alt_key != current_color
+                assign hide = true
+              endif
+            endif
+          -%}
+          <li data-media-id="{{ media.id }}" data-alt="{{ alt_key | escape }}"{% if hide %} hidden{% endif %}>
+            <button type="button" class="product-gallery__thumb{% if media.media_type == 'video' or media.media_type == 'external_video' %} product-gallery__thumb--video{% endif %}" data-thumb="{{ forloop.index0 }}" aria-label="{{ 'products.gallery.show' | t: number: forloop.index }}"{% if forloop.first %} aria-current="true"{% endif %}>
+              {{- media.preview_image | image_url: width: 176 | image_tag: loading: 'lazy', alt: '', widths: '88,176', sizes: '84px', width: 88, height: 106, class: 'product-gallery__thumb-image' -}}
+              {%- if media.media_type == 'video' or media.media_type == 'external_video' -%}
+                <span class="product-gallery__thumb-play">{% render 'icon', name: 'play' %}</span>
+              {%- endif -%}
+            </button>
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+
+    <div class="product-gallery__viewer">
+      <ul class="product-gallery__track" role="list">
+        {%- assign lcp_done = false -%}
+        {%- for media in product.media -%}
+          {%- liquid
+            assign alt_key = media.alt | downcase | strip
+            assign hide = false
+            if color_values != '' and alt_key != blank
+              assign alt_token = '|' | append: alt_key | append: '|'
+              if color_values contains alt_token and alt_key != current_color
+                assign hide = true
+              endif
+            endif
+            assign media_loading = 'lazy'
+            assign media_priority = nil
+            comment
+              The first slide that is actually shown is the LCP image: a slide hidden for another colour never takes it.
+            endcomment
+            unless hide or lcp_done
+              assign media_loading = 'eager'
+              assign media_priority = 'high'
+              assign lcp_done = true
+            endunless
+          -%}
+          <li class="product-gallery__slide product-gallery__slide--{{ media.media_type }}" data-media-id="{{ media.id }}" data-alt="{{ alt_key | escape }}"{% if hide %} hidden{% endif %}>
+            {%- case media.media_type -%}
+              {%- when 'video' -%}
+                {{- media | video_tag: image_size: '1080x', controls: true, muted: true, playsinline: true, preload: 'none', class: 'product-gallery__video' -}}
+              {%- when 'external_video' -%}
+                <button type="button" class="product-gallery__external" data-external aria-label="{{ 'products.gallery.play_video' | t }}">
+                  {%- render 'responsive-image', image: media, sizes: '(min-width: 1024px) 606px, 100vw', loading: media_loading, fetchpriority: media_priority, class: 'product-gallery__image', alt: '' -%}
+                  <span class="product-gallery__play">{% render 'icon', name: 'play' %}</span>
+                </button>
+                <template>{{ media | external_video_tag: class: 'product-gallery__iframe', loading: 'lazy' }}</template>
+              {%- else -%}
+                <button type="button" class="product-gallery__zoom-area" data-zoom="{{ media.preview_image | image_url: width: 2048 }}" aria-haspopup="dialog" aria-label="{{ 'products.gallery.zoom' | t }}: {{ media.alt | default: product.title | escape }}">
+                  {%- render 'responsive-image', image: media, sizes: '(min-width: 1024px) 606px, 100vw', widths: '360,540,720,900,1080,1296,1600', loading: media_loading, fetchpriority: media_priority, class: 'product-gallery__image' -%}
+                </button>
+            {%- endcase -%}
+          </li>
+        {%- endfor -%}
+      </ul>
+
+      {%- if media_total > 1 -%}
+        <p class="product-gallery__counter" aria-hidden="true"><span data-counter>1</span> / <span data-counter-total>{{ media_total }}</span></p>
+        <div class="product-gallery__arrows">
+          <button type="button" class="product-gallery__arrow" data-step="-1" aria-label="{{ 'products.gallery.previous' | t }}">{% render 'icon', name: 'arrow-left' %}</button>
+          <button type="button" class="product-gallery__arrow" data-step="1" aria-label="{{ 'products.gallery.next' | t }}">{% render 'icon', name: 'arrow-right' %}</button>
+        </div>
+        <div class="product-gallery__dots" aria-hidden="true">
+          {%- for media in product.media -%}
+            <span class="product-gallery__dot{% if forloop.first %} is-active{% endif %}"></span>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+    </div>
+
+    <dialog class="product-lightbox" aria-label="{{ 'products.gallery.zoom' | t }}">
+      <button type="button" class="product-lightbox__close" data-close aria-label="{{ 'products.gallery.close' | t }}" autofocus>{% render 'icon', name: 'x' %}</button>
+      <div class="product-lightbox__scroller">
+        <img class="product-lightbox__image" alt="" width="2048" height="2048">
+      </div>
+    </dialog>
+  </product-gallery>
+{%- else -%}
+  <div class="product-gallery product-gallery--empty">
+    <div class="product-gallery__viewer">{{ 'product-1' | placeholder_svg_tag: 'product-gallery__placeholder' }}</div>
+  </div>
+{%- endif -%}

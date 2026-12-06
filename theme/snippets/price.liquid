@@ -1,0 +1,37 @@
+{% doc %}
+  Renders a price: the current amount and, when the compare-at price is higher, the struck-through original.
+  Amounts use the money filter, so the store's money format decides the currency text. Screen readers get
+  "Sale price" / "Regular price" prefixes (visually hidden) only when the item is on sale.
+  Styles: .price rules in assets/base.css.
+
+  @param {object} product_or_variant - A product or a variant (both expose price and compare_at_price, in cents).
+  @param {string} [size] - 'card' (default, 14px) or 'line' (13px, for cart lines and compact rows).
+
+  @example
+  {% render 'price', product_or_variant: product, size: 'card' %}
+{% enddoc %}
+
+{%- liquid
+  assign price_size = size | default: 'card'
+  assign current_price = product_or_variant.price
+  assign compare_price = product_or_variant.compare_at_price
+  assign on_sale = false
+  if compare_price > current_price
+    assign on_sale = true
+  endif
+-%}
+
+<span class="price price--{{ price_size }}{% if on_sale %} price--sale{% endif %}">
+  <span class="price__current">
+    {%- if on_sale -%}
+      <span class="visually-hidden">{{ 'price.sale' | t }} </span>
+    {%- endif -%}
+    {{- current_price | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code -}}
+  </span>
+  {%- if on_sale -%}
+    <s class="price__compare">
+      <span class="visually-hidden">{{ 'price.regular' | t }} </span>
+      {{- compare_price | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code -}}
+    </s>
+  {%- endif -%}
+</span>

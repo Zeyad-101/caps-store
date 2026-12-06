@@ -1,0 +1,60 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-collection",
+      "blocks": {
+        "tab_all": {
+          "type": "tab",
+          "settings": {
+            "collection": "caps",
+            "label": "All"
+          }
+        },
+        "tab_fitted": {
+          "type": "tab",
+          "settings": {
+            "collection": "fitted-caps",
+            "label": "Fitted"
+          }
+        },
+        "tab_denim": {
+          "type": "tab",
+          "settings": {
+            "collection": "denim-caps",
+            "label": "Denim"
+          }
+        },
+        "tab_snapback": {
+          "type": "tab",
+          "settings": {
+            "collection": "snapback-caps",
+            "label": "Snapback"
+          }
+        },
+        "tab_dad": {
+          "type": "tab",
+          "settings": {
+            "collection": "dad-caps",
+            "label": "Dad Cap"
+          }
+        }
+      },
+      "block_order": [
+        "tab_all",
+        "tab_fitted",
+        "tab_denim",
+        "tab_snapback",
+        "tab_dad"
+      ],
+      "settings": {
+        "products_per_page": 24,
+        "show_description": true,
+        "empty_link": "/collections/all",
+        "empty_collection": "best-sellers"
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

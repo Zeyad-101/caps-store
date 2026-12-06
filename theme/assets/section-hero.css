@@ -1,0 +1,1107 @@
+
+/*
+ * Hero (Penpot HP/03). Every slide shares one grid cell; inside a slide the media, the darkening layer (::before),
+ * the scrims (::after) and the content share another. Mobile is the base; 750px and 1024px step up.
+ * Inline custom properties from the section: --hero-overlay (0-0.8), --hero-heading-scale, --hero-text-width;
+ * per slide media: --hero-focal / --hero-focal-mobile (only when the owner set a focal point).
+ * Motion tokens live on .hero; every transition and animation sits in the reduced-motion block at the end.
+ * Slideshow (component-hero.js): the active slide carries .is-active (and .is-entering after a change); the host
+ * carries .is-running while autoplay may run. The autoplay timer is the hero-tick animation on the active slide, so
+ * it pauses and resumes exactly with the dot fill (same --hero-seconds, same play state).
+ */
+
+/* Announcement bar height: the hero fills the rest of the first screen (0 when the bar is hidden). */
+body:has(.announcement--marquee) {
+  --hero-offset: 36px;
+
+  @media (min-width: 750px) {
+    --hero-offset: 40px;
+  }
+}
+
+body:has(.announcement--countdown) {
+  --hero-offset: 64px;
+
+  @media (min-width: 750px) {
+    --hero-offset: 72px;
+  }
+}
+
+.hero {
+  --hero-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --hero-dur-hover: 220ms;
+  --hero-dur-press: 120ms;
+  --hero-dur-exit: calc(var(--hero-dur-hover) * 0.7);
+
+  /* A floor, not a fixed height: long owner copy grows the hero so the button, card and bar stay inside it. The
+     grid's auto row still stretches to the floor (a definite min-block-size), and the photo never sizes it
+     (.hero__media's contain: size). */
+  display: grid;
+  min-block-size: clamp(720px, calc(100svh - var(--hero-offset, 0px)), 960px);
+
+  /* Short phones (iPhone SE): a lower floor keeps the button and card nearer the fold; content still grows it. */
+  @media (max-width: 749px) {
+    min-block-size: clamp(560px, calc(100svh - var(--hero-offset, 0px)), 960px);
+  }
+  overflow: clip; /* the parallax photo never spills into the next section; clip keeps it no scroll container */
+  color: var(--color-paper);
+  background: var(--color-ink);
+}
+
+.hero__slide,
+.hero__bar {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+
+/* ---------- Slide stack: media → darkening → scrims → content ---------- */
+
+.hero__slide {
+  display: grid;
+  isolation: isolate;
+
+  /* Never on the active slide: a dot clicked before the module un-hides slides 2-3 still shows its slide. */
+  &[hidden]:not(.is-active) {
+    display: none;
+  }
+
+  /* All slides share the cell; the active one is on top. In the editor later slides are present (not hidden). */
+  &:not(.is-active) {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  &.is-active {
+    z-index: 1;
+  }
+
+  &::before,
+  &::after {
+    content: '';
+    grid-area: 1 / 1;
+    pointer-events: none;
+  }
+
+  &::before {
+    background: rgb(0 0 0 / var(--hero-overlay, 0));
+  }
+
+  /* Penpot scrims: top 200px (the header's scrim, H10) and bottom .9 over 68% of the hero (548 of Penpot's 808), so
+     a taller tablet hero keeps the fade behind the heading; from 1024px a left fade over 62.5% of the width (900 of
+     1440) replaces the tall bottom one, which becomes 405px .7. */
+  &::after {
+    background:
+      linear-gradient(rgb(0 0 0 / 0.55), transparent) top / 100% 200px no-repeat,
+      linear-gradient(transparent, rgb(0 0 0 / 0.9)) bottom / 100% 68% no-repeat;
+
+    @media (min-width: 1024px) {
+      background:
+        linear-gradient(rgb(0 0 0 / 0.55), transparent) top / 100% 200px no-repeat,
+        linear-gradient(to right, rgb(0 0 0 / 0.75), transparent) left / 62.5% 100% no-repeat,
+        linear-gradient(transparent, rgb(0 0 0 / 0.7)) bottom / 100% 405px no-repeat;
+    }
+  }
+}
+
+/* ---------- Media ---------- */
+
+/* Size containment: the photo fills the hero and never sizes it. Without it the image's own height at full width
+   (844px for the 390 portrait, 1080px for a 16:9 photo at 1920) grew the slide's auto row past the hero and pushed
+   the content and the bar into the clip. */
+.hero__media {
+  --hero-image-position: var(--hero-focal, 70% 50%);
+
+  position: relative;
+  z-index: -1;
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  background: var(--color-ink);
+  contain: size;
+
+  > picture {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}
+
+/* The mobile image (subject at the top) keeps its own focal point below 750px. */
+.hero__media--art {
+  --hero-image-position: var(--hero-focal-mobile, 50% 20%);
+
+  @media (min-width: 750px) {
+    --hero-image-position: var(--hero-focal, 70% 50%);
+  }
+}
+
+.hero__image {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.hero__placeholder {
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0.25;
+
+  /* Every placeholder repeats Shopify's clipPath id, so url(#…) resolves to slide 1's copy, which is invisible while
+     another slide shows and would clip this one to nothing. The clip only trims to the viewBox (the svg does too). */
+  [clip-path] {
+    clip-path: none;
+  }
+}
+
+/* The slide's picture is the poster; the video fades in once it plays (component-hero.js adds .is-playing). */
+.hero__video {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: var(--hero-image-position);
+  opacity: 0;
+
+  &.is-playing {
+    opacity: 1;
+  }
+}
+
+/* ---------- Content ---------- */
+
+.hero__inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  grid-area: 1 / 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 24px;
+  min-inline-size: 0;
+  padding-block: 84px 50px; /* Penpot: the stack ends 50px up (dots 14 + 4 + 32), reserved with or without dots */
+
+  @media (min-width: 1024px) {
+    padding-block: 104px 194px;
+  }
+}
+
+.hero__content {
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+
+  > * + * {
+    margin-block-start: 24px;
+  }
+
+  > .hero__actions:not(:first-child) {
+    margin-block-start: 32px;
+  }
+}
+
+.hero__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgb(255 255 255 / 0.85);
+}
+
+.hero__dot {
+  flex-shrink: 0;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--color-volt);
+}
+
+/* Long owner words wrap inside the column instead of pushing the page sideways. */
+.hero__heading {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font-size: calc(var(--text-display-size) * var(--hero-heading-scale, 1));
+  overflow-wrap: break-word;
+
+  /* Phones: never wider than the screen allows, so a 7-letter word like STREETS stays whole at 360px
+     (Archivo 900 / 125% is about 0.86em per capital). */
+  @media (max-width: 749px) {
+    font-size: min(calc(var(--text-display-size) * var(--hero-heading-scale, 1)), 14.5vw);
+  }
+  text-wrap: balance;
+
+  /* The owner's line break sets the two desktop lines; phones wrap on their own. */
+  br {
+    display: none;
+
+    @media (min-width: 750px) {
+      display: inline;
+    }
+  }
+}
+
+.hero__content > .hero__heading + .hero__text {
+  margin-block-start: 2px;
+}
+
+.hero__text {
+  max-inline-size: var(--hero-text-width, 460px);
+  font-family: var(--font-body);
+  font-size: var(--text-body-m-size);
+  font-weight: 400;
+  line-height: var(--text-body-m-line);
+  letter-spacing: var(--text-body-m-tracking);
+  color: rgb(255 255 255 / 0.78);
+  text-wrap: pretty;
+
+  @media (min-width: 750px) {
+    font-size: var(--text-body-l-size);
+    line-height: var(--text-body-l-line);
+    letter-spacing: var(--text-body-l-tracking);
+  }
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px 55px;
+}
+
+/* ---------- Delivery promise (client request 2026-12-03) ----------
+   A quiet chip under the actions: dark tint and a hairline border so it reads on any photo, the truck in Volt
+   (Volt is never text here: the words stay white). No blur, to keep the hero's paint cost where it was. */
+.hero__content > .hero__pills {
+  margin-block-start: 28px;
+}
+
+/* The delivery chip and the "Notify me of new drops" pill: one row from 750px with the hero buttons' 55px gap
+   (wrapping onto a second line when the row is too narrow), stacked and left-aligned on phones. */
+.hero__pills {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+
+  @media (min-width: 750px) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 55px;
+  }
+}
+
+.hero__promise {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-inline-size: 100%;
+  padding-block: 9px;
+  padding-inline: 12px 16px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 0.32);
+  color: rgb(255 255 255 / 0.92);
+
+  svg {
+    flex-shrink: 0;
+    inline-size: 18px;
+    block-size: 18px;
+    color: var(--color-volt);
+  }
+}
+
+/* The Notify pill is the same chip as a button: it opens the Notify me pop-up (component-notify-popup.js). */
+.hero__notify {
+  position: relative;
+  margin: 0;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  /* 44px tall tap area around the 36px chip. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: rgb(255 255 255 / 0.4);
+      background: rgb(0 0 0 / 0.45);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+/* ---------- Glass button (Penpot "Glass arrow") and secondary link ---------- */
+
+/* One blur layer. The 1px inside border is a real border with the fill clipped to the padding box, so the hover
+   layer (::before) sits inside it; the padding is Penpot's 8 / 8 / 8 / 24 less that 1px. */
+.hero-button {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 20px;
+  min-block-size: 56px;
+  padding-block: 7px;
+  padding-inline: 23px 7px;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: var(--radius-pill);
+  color: var(--color-paper);
+  text-decoration: none;
+  background: padding-box rgb(255 255 255 / 0.12);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+
+  /* Hover fill: over the .12 fill it reads as Penpot's #FFF@.2 (.12 + .09 x .88). */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: rgb(255 255 255 / 0.09);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* The ring composes with the button's own shadow (base.css :focus-visible would otherwise lose to it). */
+  &:focus-visible {
+    box-shadow: var(--focus-ring), 0 8px 24px rgb(0 0 0 / 0.25);
+  }
+}
+
+.hero-button__circle {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50%;
+  font-size: 20px;
+  color: var(--color-ink);
+  background: var(--color-paper);
+
+  /* Volt fill behind the ink arrow (Volt is never the text colour here). */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--color-volt);
+    opacity: 0;
+  }
+
+  .icon {
+    stroke-width: 1.75;
+  }
+}
+
+/* Penpot underline: 2px #FFF@.4, 6px below the text. The 44px hit area centres the 16px line, so the text ends
+   14px above the box bottom and the underline sits 6px from it; the text does not move. */
+.hero__link {
+  position: relative;
+  display: none;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--color-paper);
+  text-decoration: none;
+
+  @media (min-width: 1024px) {
+    display: inline-flex;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block-end: 6px;
+    inset-inline: 0;
+    block-size: 2px;
+    background: var(--color-paper);
+    opacity: 0.4;
+    pointer-events: none;
+  }
+}
+
+/* States: hover (pointer devices only, so touch never sticks) and keyboard focus share one look; the circle turns
+   Volt, the pill lightens and the arrow turns to the up-right. */
+.hero-button:focus-visible {
+  &::before,
+  .hero-button__circle::before {
+    opacity: 1;
+  }
+
+  .hero-button__circle .icon {
+    transform: rotate(-45deg);
+  }
+}
+
+.hero__link:focus-visible::after {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .hero-button:hover {
+    &::before,
+    .hero-button__circle::before {
+      opacity: 1;
+    }
+
+    .hero-button__circle .icon {
+      transform: rotate(-45deg);
+    }
+  }
+
+  .hero__link:hover::after {
+    opacity: 1;
+  }
+}
+
+.hero-button:active,
+.hero__link:active {
+  transform: scale(0.98);
+}
+
+/* ---------- Product card (Penpot "Hero product card") ---------- */
+
+/* .glass-light (base.css) gives the blur, the .12 fill with its top highlight and the .28 border. The resting shadow
+   moves to ::after and the hover look (brighter fill, .5 border, deeper shadow) lives on ::before, so hover only
+   fades two layers: ::before in, ::after out. No overflow clip, so both layers' shadows show. Penpot's border is
+   inside the 400 x 152 / 358 x 96 box, so the padding (and the SHOP pill offsets) are Penpot's less that 1px. */
+.hero-card {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 14px;
+  inline-size: 100%;
+  padding: 15px;
+  border-radius: var(--radius-panel);
+  font-family: var(--font-body);
+  color: var(--color-paper);
+  text-decoration: none;
+  box-shadow: none;
+
+  @media (min-width: 750px) {
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 20px;
+    align-self: flex-start;
+    inline-size: min(400px, 100%);
+    padding: 23px;
+  }
+
+  @media (min-width: 1024px) {
+    position: absolute;
+    inset-block-end: 80px;
+    inset-inline-end: 0;
+  }
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  /* Over the .12 fill and .28 border this reads as Penpot's hover .18 fill (.12 + .07 x .88) and .5 border
+     (.28 + .31 x .72); the shadow is Penpot's hover shadow. */
+  &::before {
+    border: 1px solid rgb(255 255 255 / 0.31);
+    background: padding-box rgb(255 255 255 / 0.07);
+    box-shadow: 0 24px 56px rgb(0 0 0 / 0.45);
+    opacity: 0;
+  }
+
+  &::after {
+    box-shadow: 0 16px 48px rgb(0 0 0 / 0.35);
+  }
+
+  &:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+}
+
+/* Owner's "Product card on phones" off. */
+.hero--card-mobile-off .hero-card {
+  display: none;
+
+  @media (min-width: 750px) {
+    display: grid;
+  }
+}
+
+/* The thumbnail never scales: the card's lift is the one hover signal. */
+.hero-card__thumb {
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(var(--color-paper), var(--color-fog));
+
+  @media (min-width: 750px) {
+    border-radius: var(--radius-card);
+  }
+}
+
+.hero-card__image,
+.hero-card__placeholder {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+/* Penpot rows: text starts 2px into the body, 4px between rows, price 4px (desktop) / 2px (phones) off the bottom. */
+.hero-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+  padding-block: 2px;
+
+  @media (min-width: 750px) {
+    padding-block: 2px 4px;
+  }
+}
+
+/* Volt text sits on the glass over the dark photo, never on white. */
+.hero-card__eyebrow {
+  display: none;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.132em;
+  text-transform: uppercase;
+  color: var(--color-volt);
+
+  @media (min-width: 750px) {
+    display: block;
+  }
+}
+
+.hero-card__name,
+.hero-card__line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hero-card__name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+
+  @media (min-width: 750px) {
+    font-size: 16px;
+  }
+}
+
+/* Compact card: the line sits level with the SHOP pill (80px + 8px clearance), so it ends before it. */
+.hero-card__line {
+  padding-inline-end: 88px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3333;
+  letter-spacing: 0.02em;
+  color: rgb(255 255 255 / 0.65);
+
+  @media (min-width: 750px) {
+    padding-inline-end: 0;
+  }
+}
+
+/* The price is level with the SHOP pill on both widths, so it ends before it (pill + 8px). Flex, so the snippet's
+   inline-flex row gets no line-height strut and the row is exactly the price's 1.0 line. */
+.hero-card__price {
+  display: flex;
+  margin-block-start: auto;
+  padding-inline-end: 88px;
+
+  @media (min-width: 750px) {
+    padding-inline-end: 104px;
+  }
+
+  .price__current,
+  .price__compare {
+    color: inherit;
+  }
+
+  .price__current {
+    font-size: 14px;
+    line-height: 1;
+
+    @media (min-width: 750px) {
+      font-size: 18px;
+    }
+  }
+}
+
+.hero-card__shop {
+  position: absolute;
+  inset-block-end: 17px;
+  inset-inline-end: 15px;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  inline-size: 80px;
+  block-size: 32px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.0933em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  background: var(--color-paper);
+
+  @media (min-width: 750px) {
+    inset-block-end: 23px;
+    inset-inline-end: 23px;
+    inline-size: 96px;
+    block-size: 36px;
+  }
+
+  /* Volt fill on hover; the label stays ink. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--color-volt);
+    opacity: 0;
+  }
+
+  .icon {
+    inline-size: 14px;
+    block-size: 14px;
+    stroke-width: 2;
+  }
+}
+
+/* States: lift 4px, brighter fill, .5 border, deeper shadow, Volt SHOP; pressed sits at 2px. */
+.hero-card:focus-visible {
+  transform: translateY(-4px);
+
+  &::before,
+  .hero-card__shop::before {
+    opacity: 1;
+  }
+
+  &::after {
+    opacity: 0;
+  }
+}
+
+@media (hover: hover) {
+  .hero-card:hover {
+    transform: translateY(-4px);
+
+    &::before,
+    .hero-card__shop::before {
+      opacity: 1;
+    }
+
+    &::after {
+      opacity: 0;
+    }
+  }
+}
+
+.hero-card:active {
+  transform: translateY(-2px);
+}
+
+/* ---------- Bottom bar: dots, counter, pause, scroll cue ---------- */
+
+/* Desktop (Penpot): one row centred 62px above the hero bottom (the dots 60px up), controls left, scroll cue
+   centred. Below 1024 the dots are centred under the card with the pause button after them; that row is centred
+   28px up so the 44px button stays 6px inside the hero (focus rings are never clipped) and clear of the card, which
+   keeps Penpot's place (32 + 4 + 14 = 50px up). The bar itself never takes clicks (it overlaps the card's edge). */
+.hero__bar {
+  z-index: 2;
+  display: grid;
+  grid-template-rows: 44px;
+  align-items: center;
+  align-self: end;
+  padding-block-end: 6px;
+  pointer-events: none;
+
+  @media (min-width: 1024px) {
+    grid-template-columns: 1fr auto 1fr;
+    padding-block-end: 40px;
+  }
+
+  button {
+    pointer-events: auto;
+  }
+}
+
+.hero__controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+
+  @media (min-width: 1024px) {
+    display: flex;
+  }
+}
+
+/* Each dot is a 24 x 24 hit area (H11, WCAG 2.5.8): 8px either side of Penpot's 8 x 4 bar (32 x 4 active), so bars
+   sit 16px apart. On desktop the first bar lines up with the content edge. */
+.hero__dots {
+  display: flex;
+  grid-column: 2;
+
+  @media (min-width: 1024px) {
+    margin-inline-start: -8px;
+  }
+}
+
+.hero__dot-button {
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+
+  &::before {
+    content: '';
+  }
+
+  &::before,
+  .hero__dot-fill {
+    grid-area: 1 / 1;
+    inline-size: 8px;
+    block-size: 4px;
+    border-radius: 2px;
+  }
+
+  &::before {
+    background: rgb(255 255 255 / 0.4);
+  }
+
+  &[aria-current='true'] {
+    inline-size: 48px;
+
+    &::before,
+    .hero__dot-fill {
+      inline-size: 32px;
+    }
+  }
+}
+
+@media (hover: hover) {
+  .hero__dot-button:hover::before {
+    background: rgb(255 255 255 / 0.7);
+  }
+}
+
+.hero__dot-button:active::before {
+  background: rgb(255 255 255 / 0.25);
+}
+
+/* The active dot's Volt fill: full when autoplay is off, filling over --hero-seconds while it runs. */
+.hero__dot-fill {
+  background: var(--color-volt);
+  opacity: 0;
+  transform-origin: left;
+
+  [aria-current='true'] > & {
+    opacity: 1;
+  }
+}
+
+.hero__counter {
+  display: none;
+  color: rgb(255 255 255 / 0.6);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  @media (min-width: 1024px) {
+    display: block;
+  }
+}
+
+.hero__pause {
+  display: grid;
+  grid-column: 3;
+  justify-self: start;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--color-paper);
+  background: none;
+
+  &:only-child {
+    grid-column: 2;
+  }
+
+  /* Clear of the counter, so the focus ring never covers it. */
+  @media (min-width: 1024px) {
+    margin-inline-start: 8px;
+  }
+
+  .icon {
+    inline-size: 24px;
+    block-size: 24px;
+    opacity: 0.6;
+  }
+
+  &[aria-pressed='true'] .icon--pause,
+  &[aria-pressed='false'] .icon--play {
+    display: none;
+  }
+
+  &:focus-visible .icon {
+    opacity: 1;
+  }
+
+  &:active .icon {
+    transform: scale(0.9);
+  }
+}
+
+@media (hover: hover) {
+  .hero__pause:hover .icon {
+    opacity: 1;
+  }
+}
+
+/* Decorative (aria-hidden), desktop only. */
+.hero__scroll {
+  display: none;
+  grid-column: 2;
+  align-items: center;
+  gap: 6px;
+  color: rgb(255 255 255 / 0.6);
+  white-space: nowrap;
+
+  @media (min-width: 1024px) {
+    display: flex;
+  }
+
+  .icon {
+    inline-size: 14px;
+    block-size: 14px;
+  }
+}
+
+/* ---------- Glass fallback and forced colours ---------- */
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .hero-button,
+  .hero-card {
+    background: padding-box rgb(13 13 13 / 0.72);
+  }
+}
+
+/* Glass surfaces keep an edge; focus keeps base.css's transparent outline, which forced colours draw. */
+@media (forced-colors: active) {
+  .hero-button,
+  .hero-card {
+    border: 1px solid CanvasText;
+  }
+
+  .hero__dot-button::before,
+  .hero__dot-fill {
+    forced-color-adjust: none;
+  }
+
+  .hero__dot-button::before {
+    background: ButtonText;
+  }
+
+  .hero__dot-fill {
+    background: Highlight;
+  }
+}
+
+/* Reduced motion: slides never advance on their own, so without a video there is nothing to pause. */
+@media (prefers-reduced-motion: reduce) {
+  .hero:not(:has(video)) .hero__pause {
+    display: none;
+  }
+}
+
+/* ---------- Motion (transform / opacity only, never without a no-preference) ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Exits run at 70% of the enter. */
+  .hero-button::before,
+  .hero-button__circle::before,
+  .hero__link::after,
+  .hero-card::before,
+  .hero-card::after,
+  .hero-card__shop::before {
+    transition: opacity var(--hero-dur-exit) var(--hero-ease);
+  }
+
+  .hero-button__circle .icon,
+  .hero-card {
+    transition: transform var(--hero-dur-exit) var(--hero-ease);
+  }
+
+  .hero-button,
+  .hero__link {
+    transition: transform var(--hero-dur-press) var(--hero-ease);
+  }
+
+  .hero-button:is(:hover, :focus-visible) {
+    &::before,
+    .hero-button__circle::before,
+    .hero-button__circle .icon {
+      transition-duration: var(--hero-dur-hover);
+    }
+  }
+
+  .hero__link:is(:hover, :focus-visible)::after {
+    transition-duration: var(--hero-dur-hover);
+  }
+
+  .hero-card:is(:hover, :focus-visible) {
+    transition-duration: var(--hero-dur-hover);
+
+    &::before,
+    &::after,
+    .hero-card__shop::before {
+      transition-duration: var(--hero-dur-hover);
+    }
+  }
+
+  .hero-card:active {
+    transition-duration: var(--hero-dur-press);
+  }
+
+  /* Card rise-in after first paint (Penpot: 300ms after the heading). Pure CSS, so the card shows without JS. It
+     uses translate, not transform, so the held end state never blocks the hover lift. Not while the slide is
+     selected in the theme editor (component-hero.js sets data-editor-selected). */
+  .hero__slide:not([data-editor-selected]) .hero-card {
+    animation: hero-card-rise 300ms var(--hero-ease) 300ms both;
+  }
+
+  @keyframes hero-card-rise {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+
+    to {
+      opacity: 1;
+      translate: none;
+    }
+  }
+
+  /* Slide change: the incoming slide (on top) fades in over 700ms and the outgoing one stays until it is covered.
+     The incoming media settles 1.04 -> 1 over 1200ms, only after a change (.is-entering is never on first paint). */
+  .hero__slide {
+    transition: opacity 0s 700ms, visibility 0s 700ms;
+  }
+
+  .hero__slide.is-active {
+    transition: opacity 700ms var(--hero-ease);
+  }
+
+  .hero__slide.is-entering :is(.hero__image, .hero__placeholder, .hero__video) {
+    animation: hero-settle 1200ms var(--hero-ease) both;
+  }
+
+  @keyframes hero-settle {
+    from {
+      scale: 1.04;
+    }
+  }
+
+  .hero__video {
+    transition: opacity 700ms var(--hero-ease);
+  }
+
+  /* Autoplay: hero-tick on the active slide's darkening layer is the timer (its animationend advances the slideshow)
+     and the dot fill runs beside it. Both wait, paused, until the module sets .is-running, and pause again on hover,
+     on focus inside the hero and while a slide is selected in the theme editor. */
+  .hero[data-autoplay='true'] .hero__slide.is-active::before {
+    animation: hero-tick var(--hero-seconds) linear paused;
+  }
+
+  .hero[data-autoplay='true'] [aria-current='true'] > .hero__dot-fill {
+    animation: hero-dot-fill var(--hero-seconds) linear both paused;
+  }
+
+  .hero.is-running .hero__slide.is-active::before,
+  .hero.is-running [aria-current='true'] > .hero__dot-fill {
+    animation-play-state: running;
+  }
+
+  .hero:is(:focus-within, :has([data-editor-selected])) .hero__slide.is-active::before,
+  .hero:is(:focus-within, :has([data-editor-selected])) [aria-current='true'] > .hero__dot-fill {
+    animation-play-state: paused;
+  }
+
+  @media (hover: hover) {
+    .hero:hover .hero__slide.is-active::before,
+    .hero:hover [aria-current='true'] > .hero__dot-fill {
+      animation-play-state: paused;
+    }
+  }
+
+  @keyframes hero-tick {
+    to {
+      translate: none;
+    }
+  }
+
+  @keyframes hero-dot-fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  .hero__pause .icon {
+    transition:
+      opacity var(--hero-dur-exit) var(--hero-ease),
+      transform var(--hero-dur-press) var(--hero-ease);
+  }
+
+  .hero__pause:is(:hover, :focus-visible) .icon {
+    transition-duration: var(--hero-dur-hover), var(--hero-dur-press);
+  }
+
+  /* Parallax (owner toggle, H4): the photo drifts as the hero scrolls out; never the text. Static where scroll-driven
+     animations are unsupported. The animation itself makes the media its own compositor layer (no will-change). */
+  @supports (animation-timeline: view()) {
+    .hero--parallax .hero__media {
+      animation: hero-parallax linear both;
+      animation-timeline: view();
+      animation-range: exit;
+    }
+  }
+
+  @keyframes hero-parallax {
+    from {
+      transform: none;
+    }
+
+    to {
+      transform: translateY(10%) scale(1.06);
+    }
+  }
+}

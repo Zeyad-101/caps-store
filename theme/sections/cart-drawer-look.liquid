@@ -1,0 +1,77 @@
+{%- comment -%}
+  Complete the look cards (spec section 11 item 4). Rendered only through the Section Rendering API of the product
+  recommendations endpoint (`/recommendations/products?product_id=...&intent=complementary&section_id=cart-drawer-look`),
+  where `recommendations` holds the complementary products set up in the Search & Discovery app. Anywhere else (or
+  without complementary products) it outputs nothing, and <cart-look> stays hidden. <cart-look> inserts every
+  [data-look-card] item into its scroll row.
+{%- endcomment -%}
+
+{%- if recommendations.performed and recommendations.products_count > 0 -%}
+  {%- for product in recommendations.products -%}
+    {%- liquid
+      assign title = product.title | escape
+      assign quick_form = false
+      assign shell_tag = 'div'
+      if product.available and product.variants.size == 1
+        assign quick_form = true
+        assign shell_tag = 'product-form'
+      endif
+    -%}
+    <li class="cart-look__item" data-look-card>
+      <{{ shell_tag }}
+        class="cart-look__card"
+        {% if quick_form %}data-error="{{ 'products.card.add_error' | t }}"{% endif %}
+      >
+        <a class="cart-look__image-link" href="{{ product.url }}" tabindex="-1" aria-hidden="true">
+          {%- render 'responsive-image',
+            image: product.featured_media,
+            sizes: '68px',
+            widths: '68,136,204',
+            alt: '',
+            class: 'cart-look__image'
+          -%}
+        </a>
+        <div class="cart-look__info">
+          <h4 class="cart-look__name">
+            <a class="cart-look__link" href="{{ product.url }}">{{ title }}</a>
+          </h4>
+          <p class="cart-look__price">{{ product.price | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code }}</p>
+        </div>
+        {%- if quick_form -%}
+          <form class="cart-look__form" action="{{ routes.cart_add_url }}" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+            <input type="hidden" name="quantity" value="1">
+            <button
+              type="submit"
+              class="cart-look__add"
+              aria-label="{{ 'products.card.quick_add' | t: title: product.title }}"
+            >
+              {%- render 'icon', name: 'plus' -%}
+            </button>
+          </form>
+          <div class="cart-look__error" role="alert" data-product-form-error>
+            <p class="product-card__error-body" hidden>
+              {%- render 'icon', name: 'alert-circle' -%}
+              <span data-product-form-error-text></span>
+            </p>
+          </div>
+        {%- else -%}
+          <a
+            class="cart-look__add"
+            href="{{ product.url }}"
+            aria-label="{{ 'products.card.choose_options' | t: title: product.title }}"
+          >
+            {%- render 'icon', name: 'plus' -%}
+          </a>
+        {%- endif -%}
+      </{{ shell_tag }}>
+    </li>
+  {%- endfor -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.cart_drawer_look.name",
+  "settings": []
+}
+{% endschema %}

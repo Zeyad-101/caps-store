@@ -1,0 +1,71 @@
+{{ 'section-account.css' | asset_url | stylesheet_tag }}
+
+<div class="account container">
+  <h1 class="visually-hidden">{{ 'customer.login.title' | t }}</h1>
+
+  {%- form 'customer_login', novalidate: 'novalidate' -%}
+    {%- if form.errors -%}
+      <div class="form-message form-message--error" role="alert" id="FormErrors-{{ section.id }}-1" tabindex="-1" autofocus>
+        {%- render 'icon', name: 'alert-circle' -%}
+        <div>{{ form.errors | default_errors }}</div>
+      </div>
+    {%- endif -%}
+
+    <label for="LoginEmail-{{ section.id }}">{{ 'customer.form.email' | t }}</label>
+    <input
+      id="LoginEmail-{{ section.id }}"
+      type="email"
+      name="customer[email]"
+      autocomplete="email"
+      required
+      {% if form.errors %} aria-describedby="FormErrors-{{ section.id }}-1"{% if form.errors contains 'email' %} aria-invalid="true"{% endif %}{% endif %}
+    >
+
+    {%- if form.password_needed -%}
+      <label for="LoginPassword-{{ section.id }}">{{ 'customer.form.password' | t }}</label>
+      <input
+        id="LoginPassword-{{ section.id }}"
+        type="password"
+        name="customer[password]"
+        autocomplete="current-password"
+        required
+      {% if form.errors %} aria-describedby="FormErrors-{{ section.id }}-1"{% if form.errors contains 'password' %} aria-invalid="true"{% endif %}{% endif %}
+    >
+    {%- endif -%}
+
+    <button type="submit">{{ 'customer.login.submit' | t }}</button>
+  {%- endform -%}
+
+  <h2>{{ 'customer.login.forgot_password' | t }}</h2>
+
+  {%- form 'recover_customer_password' -%}
+    {%- if form.errors -%}
+      <div class="form-message form-message--error" role="alert" id="FormErrors-{{ section.id }}-2" tabindex="-1" autofocus>
+        {%- render 'icon', name: 'alert-circle' -%}
+        <div>{{ form.errors | default_errors }}</div>
+      </div>
+    {%- endif -%}
+    {%- if form.posted_successfully? -%}
+      <p role="status">{{ 'customer.login.reset_email_sent' | t }}</p>
+    {%- endif -%}
+
+    <label for="RecoverEmail-{{ section.id }}">{{ 'customer.form.email' | t }}</label>
+    <input
+      id="RecoverEmail-{{ section.id }}"
+      type="email"
+      name="email"
+      autocomplete="email"
+      required
+    >
+    <button type="submit">{{ 'customer.login.send_reset' | t }}</button>
+  {%- endform -%}
+
+  <p><a href="{{ routes.account_register_url }}">{{ 'customer.login.create_account' | t }}</a></p>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.main_login.name",
+  "settings": []
+}
+{% endschema %}

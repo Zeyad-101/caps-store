@@ -1,0 +1,82 @@
+/*
+ * Featured collection (Penpot HP/06, simplified by the owner): a small "View all" link above the grid, then the
+ * products across the full row: 2 columns on phones, 3 from 750px, 4 from 1024px.
+ */
+
+/* Block padding: .section-rhythm (base.css), from the section's spacing settings. */
+
+/* ---------- "View all" link above the grid, on the left ---------- */
+
+.featured-collection__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 20px;
+  padding-block-end: 4px;
+  border-block-end: 2px solid var(--color-volt);
+  color: var(--color-ink);
+  font-size: 12px;
+  text-decoration: none;
+
+  /* 44px touch target around a short text link. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -12px -4px;
+  }
+
+  @media (min-width: 750px) {
+    margin-block-end: 28px;
+    font-size: var(--text-button-size);
+  }
+}
+
+.featured-collection__arrow {
+  display: block;
+
+  & svg {
+    display: block;
+    inline-size: 16px;
+    block-size: 16px;
+  }
+}
+
+/* ---------- Grid ---------- */
+
+/* [role='list'] outranks base.css's ul[role='list'] reset. */
+.featured-collection__grid[role='list'] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 32px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 750px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 48px 24px;
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.featured-collection__item {
+  min-width: 0;
+}
+
+/* Attribute selector so a shuffled-out card stays hidden whatever the item's display becomes. */
+.featured-collection__item[hidden] {
+  display: none;
+}
+
+.featured-collection__placeholder {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: var(--product-media-ratio, 4 / 5);
+  background: var(--color-fog);
+  border-radius: var(--radius-card);
+}

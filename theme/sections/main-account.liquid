@@ -1,0 +1,41 @@
+{{ 'section-account.css' | asset_url | stylesheet_tag }}
+
+<div class="account container account--wide">
+  <h1 class="visually-hidden">{{ 'customer.account.title' | t }}</h1>
+
+  <p>{{ 'customer.account.welcome' | t: name: customer.first_name }}</p>
+
+  <nav aria-label="{{ 'customer.account.navigation' | t }}">
+    <ul role="list">
+      <li><a href="{{ routes.account_addresses_url }}">{{ 'customer.addresses.title' | t }}</a></li>
+      <li><a href="{{ routes.account_logout_url }}">{{ 'customer.account.log_out' | t }}</a></li>
+    </ul>
+  </nav>
+
+  <h2>{{ 'customer.account.orders' | t }}</h2>
+
+  {%- paginate customer.orders by 20 -%}
+    {%- if customer.orders.size == 0 -%}
+      <p>{{ 'customer.account.no_orders' | t }}</p>
+    {%- else -%}
+      <ul role="list">
+        {%- for order in customer.orders -%}
+          <li>
+            <a href="{{ order.customer_url }}">{{ order.name }}</a>
+            {{ order.created_at | time_tag: format: 'date' }}
+            <span>{{ order.total_price | money_without_currency | remove: '.00' | append: ' ' | append: order.currency }}</span>
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+
+    {% render 'pagination', paginate: paginate %}
+  {%- endpaginate -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.main_account.name",
+  "settings": []
+}
+{% endschema %}

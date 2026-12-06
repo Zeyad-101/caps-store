@@ -1,0 +1,224 @@
+{% doc %}
+  Filters and sort for the collection and search pages (Penpot "02 — Collection: Caps", COL / 02). Renders the
+  toolbar (Filters button with the active count, product count, applied-filter chips with "Clear all", Sort) and the
+  filter drawer (a <dialog>: from the left on desktop, a bottom sheet on phones). Filters come from Shopify Search &
+  Discovery (`results.filters`); with none set up, only Sort shows.
+  Everything is one GET form, so it works without JavaScript: Sort gets an Apply button and the drawer shows inline
+  (noscript). component-facets.js applies changes live (debounced), swaps the results and keeps the address in step.
+  Colour filters show swatches (value.swatch.color), filters named like "Size" show as size buttons, the rest as
+  checkboxes; the price range is two number inputs.
+
+  @param {object} results - The collection or search object.
+  @param {string} section_id - The section id, for Section Rendering requests.
+  @param {string} url - The page path without filters (collection.url, or routes.search_url); "Clear all" goes here.
+
+  @example
+  {% render 'facets', results: collection, section_id: section.id, url: collection.url %}
+{% enddoc %}
+
+{%- liquid
+  assign form_id = 'FacetsForm-' | append: section_id
+  assign drawer_id = 'FacetsDrawer-' | append: section_id
+  assign total = results.products_count | default: results.results_count | default: 0
+  assign sort_value = results.sort_by | default: results.default_sort_by
+  assign active_count = 0
+  for filter in results.filters
+    if filter.type == 'price_range'
+      if filter.min_value.value != nil or filter.max_value.value != nil
+        assign active_count = active_count | plus: 1
+      endif
+    else
+      assign active_count = active_count | plus: filter.active_values.size
+    endif
+  endfor
+  assign clear_url = url
+  if results.terms != blank
+    comment
+      Shopify hands search terms over partly HTML-escaped (& arrives as &amp;): undo that before URL-encoding, and
+      print them with escape_once in the hidden field, as sections/main-search.liquid does for the search box.
+    endcomment
+    assign encoded_terms = results.terms | replace: '&amp;', '&' | replace: '&quot;', '"' | replace: '&#39;', "'" | replace: '&lt;', '<' | replace: '&gt;', '>' | url_encode
+    assign clear_url = url | append: '?q=' | append: encoded_terms | append: '&type=product&options%5Bprefix%5D=last'
+  endif
+-%}
+
+<facets-form class="facets" data-section-id="{{ section_id }}">
+  <form class="facets__form" id="{{ form_id }}" action="{{ url }}" method="get">
+    {%- if results.terms != blank -%}
+      <input type="hidden" name="q" value="{{ results.terms | escape_once }}">
+      <input type="hidden" name="type" value="product">
+      <input type="hidden" name="options[prefix]" value="last">
+    {%- endif -%}
+
+    <div class="facets__toolbar">
+      {%- if results.filters.size > 0 -%}
+        <button type="button" class="facets__open" aria-haspopup="dialog" aria-controls="{{ drawer_id }}" aria-expanded="false" data-facets-open>
+          {%- render 'icon', name: 'sliders' -%}
+          <span>{{ 'collections.facets.filters' | t }}</span>
+          <span class="facets__badge" data-facets-badge{% if active_count == 0 %} hidden{% endif %}>
+            <span class="visually-hidden">{{ 'collections.facets.applied' | t: count: active_count }}</span>
+            <span aria-hidden="true">{{ active_count }}</span>
+          </span>
+        </button>
+      {%- endif -%}
+
+      <p class="facets__count" data-facets-count aria-live="polite">{{ 'collections.products_count' | t: count: total }}</p>
+
+      <div class="facets__chips" data-facets-chips>
+        {%- if active_count > 0 -%}
+          <ul class="facets__chip-list" role="list">
+            {%- for filter in results.filters -%}
+              {%- if filter.type == 'price_range' -%}
+                {%- if filter.min_value.value != nil or filter.max_value.value != nil -%}
+                  {%- liquid
+                    assign price_from = filter.min_value.value | default: 0 | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code
+                    assign price_to = filter.max_value.value | default: filter.range_max | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code
+                    assign price_label = price_from | append: '–' | append: price_to
+                  -%}
+                  <li>
+                    <a class="facets__chip" href="{{ filter.url_to_remove }}" data-facets-link>
+                      {{- 'collections.facets.chip' | t: name: filter.label, value: price_label -}}
+                      {%- render 'icon', name: 'x' -%}
+                      <span class="visually-hidden">{{ 'collections.facets.remove' | t }}</span>
+                    </a>
+                  </li>
+                {%- endif -%}
+              {%- else -%}
+                {%- for value in filter.active_values -%}
+                  <li>
+                    <a class="facets__chip" href="{{ value.url_to_remove }}" data-facets-link>
+                      {{- 'collections.facets.chip' | t: name: filter.label, value: value.label -}}
+                      {%- render 'icon', name: 'x' -%}
+                      <span class="visually-hidden">{{ 'collections.facets.remove' | t }}</span>
+                    </a>
+                  </li>
+                {%- endfor -%}
+              {%- endif -%}
+            {%- endfor -%}
+          </ul>
+          <a class="facets__clear" href="{{ clear_url }}{% if results.terms == blank and sort_value != results.default_sort_by %}?sort_by={{ sort_value | url_encode }}{% endif %}" data-facets-link>
+            {{- 'collections.facets.clear_all' | t -}}
+          </a>
+        {%- endif -%}
+      </div>
+
+      {%- if results.sort_options.size > 0 -%}
+        <div class="facets__sort">
+          <label class="facets__sort-label" for="SortBy-{{ section_id }}">{{ 'collections.facets.sort' | t }}</label>
+          <select class="facets__select" id="SortBy-{{ section_id }}" name="sort_by" data-facets-sort>
+            {%- for option in results.sort_options -%}
+              <option value="{{ option.value | escape }}"{% if option.value == sort_value %} selected{% endif %}>{{ option.name | escape }}</option>
+            {%- endfor -%}
+          </select>
+          {%- render 'icon', name: 'chevron-down' -%}
+          <noscript><button type="submit" class="facets__apply">{{ 'collections.facets.apply' | t }}</button></noscript>
+        </div>
+      {%- endif -%}
+    </div>
+
+    {%- if results.filters.size > 0 -%}
+      <dialog class="facets-drawer" id="{{ drawer_id }}" aria-labelledby="{{ drawer_id }}-title">
+        <div class="facets-drawer__head">
+          <h2 class="facets-drawer__title text-h4" id="{{ drawer_id }}-title">{{ 'collections.facets.filters' | t }}</h2>
+          <span class="facets-drawer__applied" data-facets-applied>
+            {%- if active_count > 0 %}{{ 'collections.facets.applied' | t: count: active_count }}{% endif -%}
+          </span>
+          <button type="button" class="facets-drawer__close" data-facets-close aria-label="{{ 'collections.facets.close' | t }}">
+            {%- render 'icon', name: 'x' -%}
+          </button>
+        </div>
+
+        <div class="facets-drawer__body">
+          {%- for filter in results.filters -%}
+            {%- liquid
+              assign group_id = drawer_id | append: '-' | append: forloop.index
+              assign label_down = filter.label | downcase
+              assign style = 'list'
+              if filter.presentation == 'swatch'
+                assign style = 'swatch'
+              elsif label_down contains 'size' or label_down contains 'مقاس'
+                assign style = 'size'
+              endif
+              assign chosen = filter.active_values | map: 'label' | join: ', '
+            -%}
+            <details class="facets__group" open>
+              <summary class="facets__summary">
+                <span class="facets__group-title">{{ filter.label | escape }}</span>
+                {%- if chosen != blank -%}
+                  <span class="facets__group-value">{{ chosen | escape }}</span>
+                {%- endif -%}
+                {%- render 'icon', name: 'plus' -%}
+                {%- render 'icon', name: 'minus' -%}
+              </summary>
+
+              {%- case filter.type -%}
+                {%- when 'price_range' -%}
+                  {%- liquid
+                    assign price_max = filter.range_max | plus: 99 | divided_by: 100
+                    assign price_from_value = ''
+                    if filter.min_value.value != nil
+                      assign price_from_value = filter.min_value.value | divided_by: 100
+                    endif
+                    assign price_to_value = ''
+                    if filter.max_value.value != nil
+                      assign price_to_value = filter.max_value.value | divided_by: 100
+                    endif
+                  -%}
+                  <div class="facets__price">
+                    <label class="facets__price-field">
+                      <span>{{ 'collections.facets.min' | t }}</span>
+                      <input type="number" inputmode="numeric" min="0" max="{{ price_max }}" step="1" name="{{ filter.min_value.param_name }}" value="{{ price_from_value }}" placeholder="0">
+                    </label>
+                    <label class="facets__price-field">
+                      <span>{{ 'collections.facets.max' | t }}</span>
+                      <input type="number" inputmode="numeric" min="0" max="{{ price_max }}" step="1" name="{{ filter.max_value.param_name }}" value="{{ price_to_value }}" placeholder="{{ price_max }}">
+                    </label>
+                  </div>
+                {%- else -%}
+                  <fieldset class="facets__values facets__values--{{ style }}">
+                    <legend class="visually-hidden">{{ filter.label | escape }}</legend>
+                    {%- for value in filter.values -%}
+                      {%- assign value_id = group_id | append: '-' | append: forloop.index -%}
+                      <div class="facets__value">
+                        <input
+                          class="facets__input"
+                          type="checkbox"
+                          id="{{ value_id }}"
+                          name="{{ value.param_name }}"
+                          value="{{ value.value | escape }}"
+                          {% if value.active %}checked{% endif %}
+                          {% if value.count == 0 and value.active == false %}disabled{% endif %}
+                        >
+                        <label class="facets__label" for="{{ value_id }}">
+                          {%- if style == 'swatch' -%}
+                            <span class="facets__swatch" style="--swatch: {{ value.swatch.color | default: 'var(--color-fog)' }};"></span>
+                          {%- endif -%}
+                          <span class="facets__name">{{ value.label | escape }}</span>
+                          {%- if style != 'size' -%}
+                            <span class="facets__value-count">({{ value.count }})</span>
+                          {%- endif -%}
+                        </label>
+                      </div>
+                    {%- endfor -%}
+                  </fieldset>
+              {%- endcase -%}
+            </details>
+          {%- endfor -%}
+        </div>
+
+        <div class="facets-drawer__foot">
+          <button type="button" class="facets__clear" data-facets-clear>{{ 'collections.facets.clear_all' | t }}</button>
+          <button type="submit" class="collection-btn facets-drawer__submit" data-facets-submit>
+            {{- 'collections.facets.show_results' | t: count: total -}}
+          </button>
+        </div>
+      </dialog>
+    {%- endif -%}
+  </form>
+  <noscript>
+    <style>
+      .facets__open { display: none; }
+      .facets-drawer { position: static; display: block; inline-size: auto; max-block-size: none; margin-block-start: 24px; border: 1px solid var(--color-fog); border-radius: 16px; }
+    </style>
+  </noscript>
+</facets-form>

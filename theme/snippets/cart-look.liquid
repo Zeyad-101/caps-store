@@ -1,0 +1,35 @@
+{% doc %}
+  "Complete your look" row of the cart drawer (spec section 11 item 4): a heading with previous/next arrows and a
+  scroll-snap row of look cards. The cards are NOT rendered here: <cart-look> (assets/component-cart-extras.js) fetches
+  sections/cart-drawer-look.liquid from the product recommendations endpoint (intent complementary) the first time
+  the drawer opens for this product, and stays hidden while there are no cards. <cart-drawer> keeps the element
+  across renders (data-keep) so the row keeps its scroll position.
+
+  @param {object} [line] - The first non-gift-wrap cart line (cart.items entry); its product seeds the recommendations.
+
+  @example
+  {% render 'cart-look', line: first_line %}
+{% enddoc %}
+
+{%- if settings.cart_show_complete_look and line != blank -%}
+  <cart-look
+    class="cart-look"
+    hidden
+    data-keep="look-{{ line.product_id }}"
+    data-product-id="{{ line.product_id }}"
+    data-url="{{ routes.product_recommendations_url }}?product_id={{ line.product_id }}&amp;intent=complementary&amp;limit=4&amp;section_id=cart-drawer-look"
+  >
+    <div class="cart-look__head">
+      <h3 class="cart-look__title">{{ 'cart.drawer.complete_look' | t }}</h3>
+      <div class="cart-look__arrows">
+        <button type="button" class="cart-look__arrow" data-look-prev aria-label="{{ 'cart.drawer.look_previous' | t }}">
+          {%- render 'icon', name: 'arrow-left' -%}
+        </button>
+        <button type="button" class="cart-look__arrow" data-look-next aria-label="{{ 'cart.drawer.look_next' | t }}">
+          {%- render 'icon', name: 'arrow-right' -%}
+        </button>
+      </div>
+    </div>
+    <ul class="cart-look__list" role="list" data-look-list data-swipe-ignore></ul>
+  </cart-look>
+{%- endif -%}

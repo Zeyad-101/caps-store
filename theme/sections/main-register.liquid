@@ -1,0 +1,63 @@
+{{ 'section-account.css' | asset_url | stylesheet_tag }}
+
+<div class="account container">
+  <h1 class="visually-hidden">{{ 'customer.register.title' | t }}</h1>
+
+  {%- form 'create_customer', novalidate: 'novalidate' -%}
+    {%- if form.errors -%}
+      <div class="form-message form-message--error" role="alert" id="FormErrors-{{ section.id }}-1" tabindex="-1" autofocus>
+        {%- render 'icon', name: 'alert-circle' -%}
+        <div>{{ form.errors | default_errors }}</div>
+      </div>
+    {%- endif -%}
+
+    <label for="RegisterFirstName-{{ section.id }}">{{ 'customer.form.first_name' | t }}</label>
+    <input
+      id="RegisterFirstName-{{ section.id }}"
+      type="text"
+      name="customer[first_name]"
+      autocomplete="given-name"
+      {% if form.errors %} aria-describedby="FormErrors-{{ section.id }}-1"{% if form.errors contains 'first_name' %} aria-invalid="true"{% endif %}{% endif %}
+    >
+
+    <label for="RegisterLastName-{{ section.id }}">{{ 'customer.form.last_name' | t }}</label>
+    <input
+      id="RegisterLastName-{{ section.id }}"
+      type="text"
+      name="customer[last_name]"
+      autocomplete="family-name"
+      {% if form.errors %} aria-describedby="FormErrors-{{ section.id }}-1"{% if form.errors contains 'last_name' %} aria-invalid="true"{% endif %}{% endif %}
+    >
+
+    <label for="RegisterEmail-{{ section.id }}">{{ 'customer.form.email' | t }}</label>
+    <input
+      id="RegisterEmail-{{ section.id }}"
+      type="email"
+      name="customer[email]"
+      autocomplete="email"
+      required
+      {% if form.errors %} aria-describedby="FormErrors-{{ section.id }}-1"{% if form.errors contains 'email' %} aria-invalid="true"{% endif %}{% endif %}
+    >
+
+    <label for="RegisterPassword-{{ section.id }}">{{ 'customer.form.password' | t }}</label>
+    <input
+      id="RegisterPassword-{{ section.id }}"
+      type="password"
+      name="customer[password]"
+      autocomplete="new-password"
+      required
+      {% if form.errors %} aria-describedby="FormErrors-{{ section.id }}-1"{% if form.errors contains 'password' %} aria-invalid="true"{% endif %}{% endif %}
+    >
+
+    <button type="submit">{{ 'customer.register.submit' | t }}</button>
+  {%- endform -%}
+
+  <p><a href="{{ routes.account_login_url }}">{{ 'customer.register.have_account' | t }}</a></p>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.main_register.name",
+  "settings": []
+}
+{% endschema %}

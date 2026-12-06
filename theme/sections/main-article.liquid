@@ -1,0 +1,74 @@
+{%- comment -%}
+  Article: the title (h1), author and date, the image, and the content in readable type (.rte in base.css).
+{%- endcomment -%}
+{{ 'section-account.css' | asset_url | stylesheet_tag }}
+
+<article class="article-page container">
+  <header class="article-page__header">
+    <a class="article-page__back" href="{{ blog.url }}">{% render 'icon', name: 'arrow-left' %}{{ blog.title | escape }}</a>
+    <h1 class="article-page__title text-h2">{{ article.title | escape }}</h1>
+    <p class="article-page__meta">
+      {{- 'blogs.article.by_author' | t: author: article.author }}
+      {{ article.published_at | time_tag: format: 'date' -}}
+    </p>
+  </header>
+  {%- if article.image != blank -%}
+    {%- assign article_image_alt = article.image.alt | default: article.title | escape -%}
+    {{- article.image | image_url: width: 1600 | image_tag: loading: 'eager', fetchpriority: 'high', alt: article_image_alt, widths: '800,1200,1600', sizes: '(min-width: 880px) 840px, 100vw', class: 'article-page__image' -}}
+  {%- endif -%}
+  <div class="rte article-page__content">{{ article.content }}</div>
+
+  {%- if blog.comments_enabled? -%}
+    {{ 'section-pages.css' | asset_url | stylesheet_tag }}
+    <section class="article-comments" aria-labelledby="ArticleCommentsTitle">
+      <h2 class="article-comments__title text-h4" id="ArticleCommentsTitle">{{ 'blogs.comments.title' | t: count: article.comments_count }}</h2>
+      {%- paginate article.comments by 20 -%}
+        {%- if article.comments_count > 0 -%}
+          <ul role="list" class="article-comments__list">
+            {%- for comment in article.comments -%}
+              <li>
+                <p class="article-comments__author"><strong>{{ comment.author | escape }}</strong> · {{ comment.created_at | time_tag: format: 'date' }}</p>
+                <div class="rte">{{ comment.content }}</div>
+              </li>
+            {%- endfor -%}
+          </ul>
+          {% render 'pagination', paginate: paginate %}
+        {%- endif -%}
+      {%- endpaginate -%}
+
+      {%- form 'new_comment', article, class: 'article-comments__form' -%}
+        <h3 class="text-h5">{{ 'blogs.comments.form_title' | t }}</h3>
+        {%- if form.posted_successfully? -%}
+          <p class="form-message form-message--success" role="status">
+            {%- if blog.moderated? -%}{{ 'blogs.comments.success_moderated' | t }}{%- else -%}{{ 'blogs.comments.success' | t }}{%- endif -%}
+          </p>
+        {%- elsif form.errors -%}
+          <div class="form-message form-message--error" role="alert" id="CommentErrors" tabindex="-1" autofocus>
+            <div>{{ form.errors | default_errors }}</div>
+          </div>
+        {%- endif -%}
+        <div class="field">
+          <label class="field__label" for="CommentAuthor">{{ 'blogs.comments.name' | t }} <span aria-hidden="true">*</span></label>
+          <input class="field__input" type="text" id="CommentAuthor" name="comment[author]" value="{{ form.author | escape }}" autocomplete="name" required{% if form.errors contains 'author' %} aria-invalid="true" aria-describedby="CommentErrors"{% endif %}>
+        </div>
+        <div class="field">
+          <label class="field__label" for="CommentEmail">{{ 'blogs.comments.email' | t }} <span aria-hidden="true">*</span></label>
+          <input class="field__input" type="email" id="CommentEmail" name="comment[email]" value="{{ form.email | escape }}" autocomplete="email" required{% if form.errors contains 'email' %} aria-invalid="true" aria-describedby="CommentErrors"{% endif %}>
+        </div>
+        <div class="field">
+          <label class="field__label" for="CommentBody">{{ 'blogs.comments.message' | t }} <span aria-hidden="true">*</span></label>
+          <textarea class="field__input field__input--area" id="CommentBody" name="comment[body]" rows="5" required{% if form.errors contains 'body' %} aria-invalid="true" aria-describedby="CommentErrors"{% endif %}>{{ form.body | escape }}</textarea>
+        </div>
+        {%- if blog.moderated? -%}<p class="article-comments__note">{{ 'blogs.comments.moderated' | t }}</p>{%- endif -%}
+        <button type="submit" class="page-btn">{{ 'blogs.comments.submit' | t }}</button>
+      {%- endform -%}
+    </section>
+  {%- endif -%}
+</article>
+
+{% schema %}
+{
+  "name": "t:sections.main_article.name",
+  "settings": []
+}
+{% endschema %}

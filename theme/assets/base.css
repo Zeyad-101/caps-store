@@ -1,0 +1,594 @@
+/*
+ * Base styles: reset, design tokens, layout, text styles, glass, focus.
+ * Colour tokens and --font-heading / --font-body are emitted inline from theme
+ * settings by snippets/head.liquid; everything else lives here.
+ * Penpot "00 - Design System" is the source of truth for every value below.
+ */
+
+/* ---------- Tokens ---------- */
+
+:root {
+  /* Spacing: Penpot 12-step scale (4 ... 128px), in rem */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 2.5rem;
+  --space-8: 3rem;
+  --space-9: 4rem;
+  --space-10: 5rem;
+  --space-11: 6rem;
+  --space-12: 8rem;
+
+  /* Radius */
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-panel: 24px;
+  --radius-pill: 999px;
+
+  /* Layout */
+  --container-max: 1280px;
+  --container-gutter: 16px;
+  --grid-gap: 16px;
+
+  /* Stacking: header above WhatsApp above page dim. Overlays that need more
+     (drawers, mega panel) are positioned inside the header/dim contexts. */
+  --z-dim: 90;
+  --z-whatsapp: 80;
+  --z-header: 100;
+
+  /* Surfaces and shadows (Penpot values, M1 notes section 9) */
+  --shadow-drawer: -24px 0 64px rgb(0 0 0 / 0.3);
+  --shadow-panel: 0 24px 48px rgb(0 0 0 / 0.2);
+  --shadow-mega: 0 24px 64px rgb(0 0 0 / 0.5);
+  --shadow-header: 0 8px 24px rgb(0 0 0 / 0.3);
+  --scrim: rgb(0 0 0 / 0.6);
+  --surface-hover-dark: rgb(255 255 255 / 0.1);
+  --border-dark: rgb(255 255 255 / 0.1);
+  --border-dark-strong: rgb(255 255 255 / 0.2);
+  --highlight-light: rgb(230 230 230 / 0.6);
+
+  /* Focus ring: the ink inner ring keeps WCAG 1.4.11 (3:1) on white surfaces, where Volt alone is 1.4:1. Deviates from Penpot's white inner ring, pending designer confirmation. */
+  --focus-ring: 0 0 0 2px var(--color-ink), 0 0 0 4px var(--color-volt);
+
+  /* Text styles: size is fluid between 390px and 1440px viewports (linear
+     interpolation); line-height and tracking switch at 750px. */
+  --text-display-size: clamp(56px, calc(32.2286px + 6.0952vw), 120px);
+  --text-display-line: 1;
+  --text-display-tracking: -0.01em;
+  --text-h1-size: clamp(40px, calc(28.1143px + 3.0476vw), 72px);
+  --text-h1-line: 1;
+  --text-h1-tracking: 0;
+  --text-h2-size: clamp(32px, calc(26.0571px + 1.5238vw), 48px);
+  --text-h2-line: 1;
+  --text-h2-tracking: 0;
+  --text-h3-size: clamp(24px, calc(21.0286px + 0.7619vw), 32px);
+  --text-h3-line: 1.1667;
+  --text-h3-tracking: 0;
+  --text-h4-size: clamp(18px, calc(17.2571px + 0.1905vw), 20px);
+  --text-h4-line: 1.2222;
+  --text-h4-tracking: 0.02em;
+  --text-body-l-size: clamp(17px, calc(16.6286px + 0.0952vw), 18px);
+  --text-body-l-line: 1.5294;
+  --text-body-l-tracking: 0;
+  --text-body-m-size: clamp(15px, calc(14.6286px + 0.0952vw), 16px);
+  --text-body-m-line: 1.4667;
+  --text-body-m-tracking: 0;
+  --text-body-s-size: clamp(13px, calc(12.6286px + 0.0952vw), 14px);
+  --text-body-s-line: 1.3846;
+  --text-body-s-tracking: 0;
+  --text-label-size: 11px;
+  --text-label-line: 1.4545;
+  --text-label-tracking: 0.12em;
+  --text-caption-size: 12px;
+  --text-caption-line: 1.3333;
+  --text-caption-tracking: 0.02em;
+  --text-button-size: 14px;
+  --text-button-line: 1.1429;
+  --text-button-tracking: 0.08em;
+
+  @media (min-width: 750px) {
+    --text-display-line: 0.9333;
+    --text-h1-tracking: -0.01em;
+    --text-h3-line: 1.25;
+    --text-h4-line: 1.2;
+    --text-body-l-line: 1.5556;
+    --text-body-m-line: 1.5;
+    --text-body-s-line: 1.4286;
+    --grid-gap: 24px;
+  }
+}
+
+/* ---------- Reset ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-gutter: stable;
+  /* Focused or jumped-to elements stop clear of the sticky header and the phone add-to-cart bar (WCAG 2.4.11). */
+  scroll-padding-block: calc(var(--header-height, 64px) + 8px) calc(var(--sticky-atc-offset, 0px) + 16px);
+}
+
+html[data-overlay] {
+  overflow: hidden;
+  /* Drop the reserved gutter while an overlay is open, so right-anchored drawers and their backdrop reach the screen edge (any shift happens behind the scrim). */
+  scrollbar-gutter: auto;
+}
+
+/* The desktop search panel is not modal and reaches no screen edge: keeping the gutter stops the header shifting. */
+html[data-overlay][data-overlay-panel] {
+  scrollbar-gutter: stable;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-body-m-size);
+  font-weight: 400;
+  line-height: var(--text-body-m-line);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+p,
+figure,
+blockquote,
+dl,
+dd {
+  margin: 0;
+}
+
+ul[role='list'],
+ol[role='list'] {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+img,
+picture,
+video,
+canvas,
+svg:not(.icon) {
+  display: block;
+  max-width: 100%;
+}
+
+/* Inline icons (snippets/icon.liquid) sit in text flow and scale with it. */
+.icon {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+}
+
+img,
+video {
+  height: auto;
+}
+
+input,
+button,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* snippets/responsive-image.liquid */
+.responsive-image {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+/* ---------- Layout ---------- */
+
+.container {
+  width: min(100% - 2 * var(--container-gutter), var(--container-max));
+  margin-inline: auto;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--grid-gap);
+
+  @media (min-width: 750px) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Text styles ---------- */
+
+.text-display {
+  font-family: var(--font-heading);
+  font-weight: 900;
+  font-stretch: 125%;
+  font-size: var(--text-display-size);
+  line-height: var(--text-display-line);
+  letter-spacing: var(--text-display-tracking);
+  text-transform: uppercase;
+}
+
+.text-h1 {
+  font-family: var(--font-heading);
+  font-weight: 900;
+  font-stretch: 125%;
+  font-size: var(--text-h1-size);
+  line-height: var(--text-h1-line);
+  letter-spacing: var(--text-h1-tracking);
+  text-transform: uppercase;
+}
+
+.text-h2 {
+  font-family: var(--font-heading);
+  font-weight: 900;
+  font-stretch: 125%;
+  font-size: var(--text-h2-size);
+  line-height: var(--text-h2-line);
+  letter-spacing: var(--text-h2-tracking);
+  text-transform: uppercase;
+}
+
+.text-h3 {
+  font-family: var(--font-heading);
+  font-weight: 900;
+  font-stretch: 125%;
+  font-size: var(--text-h3-size);
+  line-height: var(--text-h3-line);
+  letter-spacing: var(--text-h3-tracking);
+  text-transform: uppercase;
+}
+
+.text-h4 {
+  font-family: var(--font-heading);
+  font-weight: 900;
+  font-stretch: 125%;
+  font-size: var(--text-h4-size);
+  line-height: var(--text-h4-line);
+  letter-spacing: var(--text-h4-tracking);
+  text-transform: uppercase;
+}
+
+.text-body-l {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-stretch: 100%;
+  font-size: var(--text-body-l-size);
+  line-height: var(--text-body-l-line);
+  letter-spacing: var(--text-body-l-tracking);
+  text-transform: none;
+}
+
+.text-body-m {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-stretch: 100%;
+  font-size: var(--text-body-m-size);
+  line-height: var(--text-body-m-line);
+  letter-spacing: var(--text-body-m-tracking);
+  text-transform: none;
+}
+
+.text-body-s {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-stretch: 100%;
+  font-size: var(--text-body-s-size);
+  line-height: var(--text-body-s-line);
+  letter-spacing: var(--text-body-s-tracking);
+  text-transform: none;
+}
+
+.text-label {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-stretch: 100%;
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line);
+  letter-spacing: var(--text-label-tracking);
+  text-transform: uppercase;
+}
+
+.text-caption {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-stretch: 100%;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  letter-spacing: var(--text-caption-tracking);
+  text-transform: none;
+}
+
+.text-button {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-stretch: 100%;
+  font-size: var(--text-button-size);
+  line-height: var(--text-button-line);
+  letter-spacing: var(--text-button-tracking);
+  text-transform: uppercase;
+}
+
+.heading {
+  font-family: var(--font-heading);
+  font-weight: 900;
+  font-stretch: 125%;
+}
+
+/* ---------- Price (snippets/price.liquid) ---------- */
+
+.price {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  font-family: var(--font-body);
+}
+
+.price__current {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4286;
+  color: var(--color-ink);
+}
+
+.price__compare {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3333;
+  color: var(--color-concrete);
+  text-decoration: line-through;
+}
+
+.price--line .price__current {
+  font-size: 13px;
+  line-height: 1.3846;
+}
+
+/* ---------- Glass ---------- */
+
+.glass-dark {
+  background: rgb(0 0 0 / 0.55);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.18);
+}
+
+.glass-light {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.22), transparent 45%),
+    rgb(255 255 255 / 0.12);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid rgb(255 255 255 / 0.28);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.35);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-dark {
+    background: rgb(0 0 0 / 0.85);
+  }
+}
+
+/* ---------- Accessibility ---------- */
+
+/* The transparent outline stays so forced-colors mode still draws a visible ring.
+   Components that set their own box-shadow on :focus-visible must compose
+   var(--focus-ring) into it (e.g. box-shadow: var(--focus-ring), <their shadow>)
+   and never override it, or the ring disappears. */
+:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* <main> is only a programmatic focus target for the skip link: no ring on it. */
+main[tabindex="-1"]:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: none;
+}
+
+/* Hidden with the clip pattern (no negative offset, so no RTL horizontal overflow); shown on focus. */
+.skip-link {
+  position: absolute;
+  z-index: 999;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link:focus {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 1rem;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Rich text and policy pages ---------- */
+
+/* Readable rich text: 72 characters wide, Outfit body, Archivo headings. Pages, articles and accordions use it. */
+.rte {
+  max-inline-size: 72ch;
+  font-size: 16px;
+  line-height: 1.6;
+
+  & h2,
+  & h3 {
+    margin: 1.6em 0 0.6em;
+    font-family: var(--font-heading);
+    font-weight: 900;
+    font-stretch: 125%;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  & h2 {
+    font-size: var(--text-h4-size);
+  }
+
+  & h3 {
+    font-size: 16px;
+  }
+
+  & p,
+  & ul,
+  & ol {
+    margin: 0 0 1em;
+  }
+
+  & a {
+    color: inherit;
+    text-underline-offset: 3px;
+  }
+
+  & img {
+    max-inline-size: 100%;
+    block-size: auto;
+    border-radius: var(--radius-card);
+  }
+}
+
+/* Shopify renders /policies/* inside the layout with this container. */
+.shopify-policy__container {
+  max-inline-size: 72ch !important;
+  margin-inline: auto;
+  padding: 48px var(--container-gutter) 96px;
+}
+
+.shopify-policy__title h1 {
+  margin: 0 0 32px;
+  font-family: var(--font-heading);
+  font-size: var(--text-h2-size);
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.shopify-policy__body {
+  font-size: 16px;
+  line-height: 1.6;
+
+  & h2,
+  & h3 {
+    margin: 1.6em 0 0.6em;
+    font-family: var(--font-heading);
+    font-weight: 900;
+    font-stretch: 125%;
+    text-transform: uppercase;
+  }
+}
+
+/* ---------- Section rhythm (homepage sections) ----------
+ * One spacing system for the stacked homepage sections. Each section sets --section-pt / --section-pb from its
+ * "Space above" / "Space below" settings (desktop px); tablets get 5/6 and phones 2/3 of that.
+ * Two neighbours on the same background never add up: the upper one drops its bottom padding, so the gap is the
+ * lower section's "Space above". A light/dark change keeps both paddings (each sits inside its own colour). */
+:root {
+  --rhythm-scale: 0.667;
+
+  @media (min-width: 750px) {
+    --rhythm-scale: 0.834;
+  }
+
+  @media (min-width: 1024px) {
+    --rhythm-scale: 1;
+  }
+}
+
+.section-rhythm {
+  padding-block: calc(var(--section-pt, 96px) * var(--rhythm-scale)) calc(var(--section-pb, 96px) * var(--rhythm-scale));
+}
+
+.shopify-section:has(> [data-rhythm='light']):has(+ .shopify-section > [data-rhythm='light']) > .section-rhythm,
+.shopify-section:has(> [data-rhythm='dark']):has(+ .shopify-section > [data-rhythm='dark']) > .section-rhythm {
+  padding-block-end: 0;
+}
+
+/* ---------- Touch targets (phones and tablets) ----------
+ * Small controls keep their look but get an invisible hit area of at least 44 × 44 px on touch screens.
+ * The inset is negative only when the control is smaller than 44px on that axis. */
+@media (pointer: coarse) {
+  /* :root raises specificity so these win over the section stylesheets that load after base.css. */
+  :root :is(.cart-drawer__close, .cart-look__arrow, .cart-look__add, .menu-drawer__close, .ugc__pause, .pmarquee__pause, .product-card__size) {
+    position: relative;
+  }
+
+  :root :is(.cart-drawer__close, .cart-look__arrow, .cart-look__add, .menu-drawer__close, .ugc__pause, .pmarquee__pause, .product-card__size, .ugc-card__sound, .hero-card__shop, .cart-line__remove)::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2));
+  }
+
+  /* iOS zooms the page when a field under 16px gets focus: text fields and selects are at least 16px on touch. */
+  :root :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='submit'], [type='button'], [type='hidden']), textarea, select) {
+    font-size: max(16px, 1em);
+  }
+}

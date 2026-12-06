@@ -1,0 +1,35 @@
+{% doc %}
+  One item of "Complete the look": a checkbox (checked), image, title, price and, for a product with several options,
+  a select of its available variants (the first available is chosen). The current product is marked so the fetched
+  recommendations can be appended after it.
+
+  @param {product} product - The product.
+  @param {boolean} [current] - True for the product of the page.
+
+  @example
+  {% render 'look-item', product: product, current: true %}
+{% enddoc %}
+
+{%- assign look_variant = product.selected_or_first_available_variant -%}
+<li class="look-item{% if current %} look-item--current{% endif %}" data-look-item>
+  <input class="look-item__check" type="checkbox" id="Look-{{ product.id }}" data-look-check{% if product.available %} checked{% else %} disabled{% endif %}>
+  <label class="look-item__media" for="Look-{{ product.id }}">
+    {%- render 'responsive-image', image: product.featured_media, sizes: '120px', widths: '120,240', class: 'look-item__image', alt: '' -%}
+    <span class="visually-hidden">{{ 'products.look.include' | t: title: product.title }}</span>
+  </label>
+  <div class="look-item__info">
+    <a class="look-item__title" href="{{ product.url }}">{{ product.title | escape }}</a>
+    {%- render 'price', product_or_variant: look_variant, size: 'line' -%}
+    {%- if product.has_only_default_variant -%}
+      <input type="hidden" data-look-variant value="{{ look_variant.id }}" data-price="{{ look_variant.price }}">
+    {%- else -%}
+      <select class="look-item__select" data-look-variant aria-label="{{ 'products.look.option' | t: title: product.title }}">
+        {%- for v in product.variants -%}
+          {%- if v.available -%}
+            <option value="{{ v.id }}" data-price="{{ v.price }}"{% if v.id == look_variant.id %} selected{% endif %}>{{ v.title | escape }}</option>
+          {%- endif -%}
+        {%- endfor -%}
+      </select>
+    {%- endif -%}
+  </div>
+</li>

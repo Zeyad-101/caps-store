@@ -1,0 +1,85 @@
+{%- comment -%}
+  Predictive search start state (spec section 12): recent searches (filled by assets/component-search.js from
+  localStorage, hidden until there is one), Trending now (chips from the Search theme settings) and Popular right now
+  (rows from the popular collection). Fetched once through the Section Rendering API (?section_id=search-start) when the
+  search icon is hovered, focused or first opened, so its product images are not in every page's HTML.
+{%- endcomment -%}
+
+{%- liquid
+  assign trending = settings.search_trending_terms | split: ','
+  assign popular = settings.search_popular_collection
+  assign has_popular = false
+  if popular != blank and popular.products_count > 0
+    assign has_popular = true
+  endif
+  assign trending_shown = 0
+-%}
+
+<div class="search-start" data-search-payload>
+  <div class="search-start__side">
+    <section class="search-block" data-search-recent hidden>
+      <div class="search-block__head">
+        <h3 class="search-block__label text-label">{{ 'search.recent' | t }}</h3>
+        <button
+          type="button"
+          class="search-block__action"
+          data-search-recent-clear
+          aria-label="{{ 'search.clear_recent' | t }}"
+        >{{ 'search.clear' | t }}</button>
+      </div>
+      <ul class="search-chips" role="list" data-search-recent-list></ul>
+      <template data-search-recent-template data-href="{{ routes.search_url }}?q=">
+        <li>
+          <a class="search-chip search-chip--icon" href="{{ routes.search_url }}" data-search-term>
+            {%- render 'icon', name: 'clock' -%}
+            <span></span>
+          </a>
+        </li>
+      </template>
+    </section>
+
+    {%- if trending.size > 0 -%}
+      <section class="search-block" aria-labelledby="SearchTrendingTitle">
+        <h3 class="search-block__label text-label" id="SearchTrendingTitle">{{ 'search.trending' | t }}</h3>
+        <ul class="search-chips" role="list">
+          {%- for term in trending -%}
+            {%- assign term_text = term | strip -%}
+            {%- if term_text != blank -%}
+              {%- assign trending_shown = trending_shown | plus: 1 -%}
+              <li>
+                <a
+                  class="search-chip{% if trending_shown == 1 %} search-chip--hot search-chip--icon{% endif %}"
+                  href="{{ routes.search_url }}?q={{ term_text | url_encode }}"
+                  data-search-term="{{ term_text | escape }}"
+                >
+                  {%- if trending_shown == 1 -%}
+                    {%- render 'icon', name: 'flame' -%}
+                  {%- endif -%}
+                  <span>{{ term_text | escape }}</span>
+                </a>
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      </section>
+    {%- endif -%}
+  </div>
+
+  {%- if has_popular -%}
+    <section class="search-start__main" aria-labelledby="SearchPopularTitle">
+      <h3 class="search-block__label text-label" id="SearchPopularTitle">{{ 'search.popular' | t }}</h3>
+      <ul class="search-rows" role="list">
+        {%- for product in popular.products limit: 4 -%}
+          <li>{% render 'search-product-row', product: product, show_price: settings.search_show_price %}</li>
+        {%- endfor -%}
+      </ul>
+    </section>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.search_start.name",
+  "settings": []
+}
+{% endschema %}

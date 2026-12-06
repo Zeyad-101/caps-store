@@ -1,0 +1,205 @@
+{%- comment -%}
+  Collection page (Penpot "02 — Collection: Caps", values in docs/design/2026-12-01-collection-penpot-values.md).
+  Black header band: breadcrumb, the collection title (the page's h1), product count and description. Then
+  #ProductGridContainer: the toolbar and filter drawer (snippets/facets.liquid), the product grid (snippets/product-grid.liquid), "Showing N of M" with a
+  progress line and Load more. Load more is a real link to the next page (works without JavaScript);
+  component-collection.js turns it into an in-place append.
+  Type tabs (blocks): a row of links to sibling collections (All / Fitted / Denim / Snapback / Dad Cap), shown only when the
+  current collection is one of them; component-collection.js swaps the section in place and updates the address.
+  Empty: when filters hide everything, a message, Clear all filters and a "View all" link; an empty collection shows
+  a "restocking soon" message instead. Both can suggest 4 products from a picked collection.
+  The section root id and data-section-id are what component-collection.js uses for Section Rendering requests.
+{%- endcomment -%}
+
+{%- liquid
+  assign per_page = section.settings.products_per_page
+  assign active_filters = 0
+  for filter in collection.filters
+    if filter.type == 'price_range'
+      if filter.min_value.value != nil or filter.max_value.value != nil
+        assign active_filters = active_filters | plus: 1
+      endif
+    else
+      assign active_filters = active_filters | plus: filter.active_values.size
+    endif
+  endfor
+-%}
+
+{{ 'section-main-collection.css' | asset_url | stylesheet_tag }}
+{%- comment -%} Linked before the toolbar it styles: at the end of the section it arrived late and shifted the toolbar (CLS 0.29). {%- endcomment -%}
+{%- if collection.filters.size > 0 or collection.sort_options.size > 0 -%}
+  {{ 'component-facets.css' | asset_url | stylesheet_tag }}
+{%- endif -%}
+
+<div class="collection" id="CollectionSection-{{ section.id }}" data-section-id="{{ section.id }}">
+  {%- paginate collection.products by per_page -%}
+    {%- comment -%} No black banner (owner, 2026-12-01): the page starts with the type tabs; the title stays for SEO and screen readers. {%- endcomment -%}
+    <h1 class="visually-hidden">{{ collection.title | escape }}</h1>
+
+    {%- liquid
+      assign tabs_show = false
+      for block in section.blocks
+        if block.settings.collection != blank and block.settings.collection.id == collection.id
+          assign tabs_show = true
+        endif
+      endfor
+    -%}
+    {%- if tabs_show -%}
+      <collection-tabs class="collection-tabs container">
+        <nav aria-label="{{ 'collections.tabs_label' | t }}">
+          <ul class="collection-tabs__list" role="list">
+            {%- for block in section.blocks -%}
+              {%- assign tab_collection = block.settings.collection -%}
+              {%- if tab_collection == blank -%}
+                {%- continue -%}
+              {%- endif -%}
+              <li {{ block.shopify_attributes }}>
+                <a class="collection-tabs__tab" href="{{ tab_collection.url }}"{% if tab_collection.id == collection.id %} aria-current="page"{% endif %}>
+                  {{- block.settings.label | default: tab_collection.title | escape -}}
+                </a>
+              </li>
+            {%- endfor -%}
+          </ul>
+        </nav>
+      </collection-tabs>
+    {%- endif -%}
+
+    <div class="collection__body container">
+      <div id="ProductGridContainer" class="collection__results">
+        {%- assign shown = paginate.current_offset | plus: collection.products.size -%}
+        {%- render 'facets', results: collection, section_id: section.id, url: collection.url -%}
+
+        <div class="collection__results-body" data-facets-results>
+
+        {%- if collection.products.size > 0 -%}
+          {%- liquid
+            assign eager = 4
+            if paginate.current_page > 1
+              assign eager = 0
+            endif
+          -%}
+          {%- render 'product-grid', products: collection.products, eager_count: eager, quick_view: true -%}
+
+          <div class="collection-more">
+            <p class="collection-more__count" data-count aria-live="polite">
+              {{- 'collections.showing' | t: shown: shown, total: paginate.items -}}
+            </p>
+            <span class="collection-more__bar" aria-hidden="true">
+              <span class="collection-more__fill" style="--progress: {{ shown | times: 1.0 | divided_by: paginate.items }};"></span>
+            </span>
+            {%- if paginate.next -%}
+              <load-more data-section-id="{{ section.id }}" data-next-url="{{ paginate.next.url }}">
+                <a class="collection-btn collection-btn--outline" href="{{ paginate.next.url }}" data-loading="{{ 'collections.loading' | t }}">
+                  {{- 'collections.load_more' | t -}}
+                </a>
+              </load-more>
+            {%- endif -%}
+          </div>
+        {%- else -%}
+          <div class="collection-empty">
+            <span class="collection-empty__icon" aria-hidden="true">{% render 'icon', name: 'search' %}</span>
+            {%- if active_filters > 0 -%}
+              <h2 class="collection-empty__title text-h3">{{ 'collections.empty_filtered_title' | t }}</h2>
+              <p class="collection-empty__text">{{ 'collections.empty_filtered_text' | t }}</p>
+            {%- else -%}
+              <h2 class="collection-empty__title text-h3">{{ 'collections.empty_title' | t }}</h2>
+              <p class="collection-empty__text">{{ 'collections.empty_text' | t }}</p>
+            {%- endif -%}
+            <div class="collection-empty__actions">
+              {%- if active_filters > 0 -%}
+                <a class="collection-btn" href="{{ collection.url }}">{{ 'collections.clear_filters' | t }}</a>
+              {%- endif -%}
+              {%- if section.settings.empty_link != blank -%}
+                <a class="collection-btn collection-btn--outline" href="{{ section.settings.empty_link }}">{{ 'collections.view_all' | t }}</a>
+              {%- endif -%}
+            </div>
+          </div>
+
+          {%- assign suggest = section.settings.empty_collection -%}
+          {%- if suggest != blank and suggest.products.size > 0 -%}
+            <div class="collection-suggest">
+              <h2 class="collection-suggest__title text-h4">{{ 'collections.you_might_like' | t }}</h2>
+              {%- assign suggest_products = suggest.products | slice: 0, 4 -%}
+              {%- render 'product-grid', products: suggest_products, eager_count: 0 -%}
+            </div>
+          {%- endif -%}
+        {%- endif -%}
+        </div>
+      </div>
+    </div>
+  {%- endpaginate -%}
+</div>
+
+<script src="{{ 'component-collection.js' | asset_url }}" type="module" defer></script>
+{%- if collection.filters.size > 0 or collection.sort_options.size > 0 -%}
+  <script src="{{ 'component-facets.js' | asset_url }}" type="module" defer></script>
+{%- endif -%}
+<script src="{{ 'component-product-form.js' | asset_url }}" type="module" defer></script>
+{%- if settings.enable_quick_view -%}
+  {{ 'component-quick-view.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'component-quick-view.js' | asset_url }}" type="module" defer></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.main_collection.name",
+  "class": "section-main-collection",
+  "max_blocks": 8,
+  "blocks": [
+    {
+      "type": "tab",
+      "name": "t:sections.main_collection.blocks.tab.name",
+      "settings": [
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "t:sections.main_collection.blocks.tab.settings.collection.label",
+          "info": "t:sections.main_collection.blocks.tab.settings.collection.info"
+        },
+        {
+          "type": "text",
+          "id": "label",
+          "label": "t:sections.main_collection.blocks.tab.settings.label.label",
+          "info": "t:sections.main_collection.blocks.tab.settings.label.info"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "type": "range",
+      "id": "products_per_page",
+      "label": "t:sections.main_collection.settings.products_per_page.label",
+      "min": 12,
+      "max": 48,
+      "step": 4,
+      "unit": "t:sections.main_collection.settings.products_per_page.unit",
+      "default": 24
+    },
+    {
+      "type": "checkbox",
+      "id": "show_description",
+      "label": "t:sections.main_collection.settings.show_description.label",
+      "info": "t:sections.main_collection.settings.show_description.info",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:sections.main_collection.settings.empty_header.content"
+    },
+    {
+      "type": "url",
+      "id": "empty_link",
+      "label": "t:sections.main_collection.settings.empty_link.label",
+      "info": "t:sections.main_collection.settings.empty_link.info",
+      "default": "/collections/all"
+    },
+    {
+      "type": "collection",
+      "id": "empty_collection",
+      "label": "t:sections.main_collection.settings.empty_collection.label",
+      "info": "t:sections.main_collection.settings.empty_collection.info"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,380 @@
+{%- comment -%}
+  Announcement bar: a Volt-on-ink marquee, or a Cairo-time countdown that falls back to the marquee.
+  Expiry is decided here at render time so the first paint is already correct (no flash, no layout
+  shift). JS only handles the live swap at zero. Server and browser both use the real Cairo offset (+0200, or
+  +0300 during Egypt's summer time), so they agree on the end instant.
+{%- endcomment -%}
+
+{%- liquid
+  assign bar_bg = section.settings.color_background | default: '#000000'
+  assign bar_fg = section.settings.color_text | default: '#00FF00'
+  comment
+    Readability guard: a text colour that fails 4.5:1 on the chosen background (e.g. Volt on a light background, which
+    also breaks the brand rule) is swapped for ink or white, whichever reads better. The muted labels follow it.
+  endcomment
+  assign bar_contrast = bar_fg | color_contrast: bar_bg
+  if bar_contrast < 4.5
+    assign ink_contrast = '#000000' | color_contrast: bar_bg
+    assign paper_contrast = '#FFFFFF' | color_contrast: bar_bg
+    if ink_contrast >= paper_contrast
+      assign bar_fg = '#000000'
+    else
+      assign bar_fg = '#FFFFFF'
+    endif
+  endif
+  assign bar_brightness = bar_bg | color_brightness
+  assign bar_muted = 'rgb(255 255 255 / 0.7)'
+  if bar_brightness > 128
+    assign bar_muted = 'rgb(0 0 0 / 0.7)'
+  endif
+  assign threshold_money = settings.free_shipping_threshold | times: 100 | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code
+
+  assign message_count = 0
+  for block in section.blocks
+    if block.settings.text != blank
+      assign message_count = message_count | plus: 1
+    endif
+  endfor
+
+  assign countdown_text = section.settings.countdown_end | strip
+  assign end_epoch = 0
+  if section.settings.variant == 'countdown' and countdown_text.size == 16
+    comment
+      Cairo offset at the end date: +0300 during Egypt's summer time (last Friday of April to last Thursday of
+      October), else +0200. Matching the browser's offset means the server never paints a countdown the browser
+      expires at once (no flash, no layout shift) and the first digits never jump by an hour.
+    endcomment
+    assign cd_year = countdown_text | slice: 0, 4
+    assign cd_month = countdown_text | slice: 5, 2 | plus: 0
+    assign cd_day = countdown_text | slice: 8, 2 | plus: 0
+    assign cd_offset = ' +0200'
+    if cd_month > 4 and cd_month < 10
+      assign cd_offset = ' +0300'
+    elsif cd_month == 4
+      assign cd_weekday = cd_year | append: '-04-30' | date: '%u' | plus: 0
+      assign cd_back = cd_weekday | minus: 5 | plus: 7 | modulo: 7
+      assign cd_switch = 30 | minus: cd_back
+      if cd_day >= cd_switch
+        assign cd_offset = ' +0300'
+      endif
+    elsif cd_month == 10
+      assign cd_weekday = cd_year | append: '-10-31' | date: '%u' | plus: 0
+      assign cd_back = cd_weekday | minus: 4 | plus: 7 | modulo: 7
+      assign cd_switch = 31 | minus: cd_back
+      if cd_day <= cd_switch
+        assign cd_offset = ' +0300'
+      endif
+    endif
+    capture end_stamp
+      echo countdown_text
+      echo ':00'
+      echo cd_offset
+    endcapture
+    assign end_epoch = end_stamp | date: '%s' | plus: 0
+  endif
+  assign now_epoch = 'now' | date: '%s' | plus: 0
+
+  assign show_countdown = false
+  assign countdown_expired = false
+  if end_epoch > 0
+    if end_epoch > now_epoch
+      assign show_countdown = true
+    else
+      assign countdown_expired = true
+    endif
+  endif
+
+  assign render_mode = 'none'
+  if show_countdown
+    assign render_mode = 'countdown'
+  elsif countdown_expired and section.settings.hide_after_end
+    assign render_mode = 'none'
+  elsif message_count > 0
+    assign render_mode = 'marquee'
+  endif
+-%}
+
+{%- if render_mode != 'none' -%}
+  {%- capture marquee_html -%}
+    <marquee-bar
+      class="announcement announcement--marquee"
+      role="marquee"
+      aria-live="off"
+      aria-label="{{ 'announcement.label' | t }}"
+      data-speed="{{ section.settings.speed }}"
+    >
+      <div class="announcement__mask">
+        <div class="announcement__scroller">
+          {%- for copy in (1..2) -%}
+            <ul
+              {% if copy == 2 %}aria-hidden="true"{% endif %}
+              class="announcement__track"
+              role="list"
+            >
+              {%- for block in section.blocks -%}
+                {%- if block.settings.text == blank -%}
+                  {%- continue -%}
+                {%- endif -%}
+                <li class="announcement__item text-label" {% if copy == 1 %}{{ block.shopify_attributes }}{% endif %}>
+                  {%- if block.settings.link != blank -%}
+                    <a
+                      class="announcement__link"
+                      href="{{ block.settings.link }}"
+                      {% if copy == 2 %}tabindex="-1"{% endif %}
+                    >{{ block.settings.text | escape | replace: '[threshold]', threshold_money }}</a>
+                  {%- else -%}
+                    <span>{{ block.settings.text | escape | replace: '[threshold]', threshold_money }}</span>
+                  {%- endif -%}
+                  {%- if section.settings.show_separator -%}
+                    <span class="announcement__sep" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="currentColor" focusable="false"><path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z"/></svg>
+                    </span>
+                  {%- endif -%}
+                </li>
+              {%- endfor -%}
+            </ul>
+          {%- endfor -%}
+        </div>
+      </div>
+      <button type="button" class="announcement__pause" aria-pressed="false" aria-label="{{ 'announcement.pause' | t }}" data-marquee-pause>
+        {%- render 'icon', name: 'pause' -%}
+        {%- render 'icon', name: 'play' -%}
+      </button>
+    </marquee-bar>
+  {%- endcapture -%}
+
+  {{ 'section-announcement-bar.css' | asset_url | stylesheet_tag }}
+
+  <div
+    class="announcement-bar"
+    style="--announcement-bg: {{ bar_bg }}; --announcement-fg: {{ bar_fg }}; --announcement-muted: {{ bar_muted }};"
+  >
+    {%- if render_mode == 'marquee' -%}
+      {{ marquee_html }}
+    {%- else -%}
+      {%- liquid
+        assign remaining = end_epoch | minus: now_epoch
+        assign days = remaining | divided_by: 86400
+        assign day_rest = remaining | modulo: 86400
+        assign hours = day_rest | divided_by: 3600
+        assign hour_rest = day_rest | modulo: 3600
+        assign minutes = hour_rest | divided_by: 60
+        assign seconds = hour_rest | modulo: 60
+        assign values = days | append: ',' | append: hours | append: ',' | append: minutes | append: ',' | append: seconds | split: ','
+        assign unit_keys = 'days,hours,minutes,seconds' | split: ','
+        assign timer_label = 'announcement.countdown_aria' | t
+        assign aria_template = timer_label
+        assign timer_label = timer_label | replace: '[days]', days | replace: '[hours]', hours | replace: '[minutes]', minutes
+        if section.settings.countdown_cta != blank
+          assign cta_text = section.settings.countdown_cta | escape
+        else
+          assign cta_text = 'announcement.cta_fallback' | t
+        endif
+      -%}
+      <countdown-timer
+        class="announcement announcement--countdown"
+        data-end="{{ countdown_text | escape }}"
+        data-aria-template="{{ aria_template }}"
+        data-hide-after-end="{{ section.settings.hide_after_end }}"
+      >
+        <div class="announcement__countdown">
+          <div class="announcement__heading">
+            <p class="announcement__title">{{ section.settings.countdown_title | escape | replace: '[threshold]', threshold_money }}</p>
+            <p class="announcement__label">{{ section.settings.countdown_label | escape | replace: '[threshold]', threshold_money }}</p>
+          </div>
+          <span class="announcement__divider" aria-hidden="true"></span>
+          <div class="announcement__timer" role="timer" aria-label="{{ timer_label }}">
+            {%- for key in unit_keys -%}
+              {%- assign value = values[forloop.index0] | plus: 0 -%}
+              {%- assign unit_label_key = 'announcement.' | append: key -%}
+              <div class="announcement__unit">
+                <span class="announcement__digits" aria-hidden="true" data-unit="{{ key }}">
+                  {%- if value < 10 -%}0{%- endif -%}{{- value -}}
+                </span>
+                <span class="announcement__unit-label" aria-hidden="true">{{ unit_label_key | t }}</span>
+              </div>
+              {%- unless forloop.last -%}
+                <span class="announcement__colon" aria-hidden="true">:</span>
+              {%- endunless -%}
+            {%- endfor -%}
+          </div>
+          {%- if section.settings.countdown_link != blank -%}
+            <span class="announcement__divider" aria-hidden="true"></span>
+            <a class="announcement__cta" href="{{ section.settings.countdown_link }}">
+              <span class="announcement__cta-label">{{ cta_text }}</span>
+              {% render 'icon', name: 'arrow-right' %}
+            </a>
+          {%- endif -%}
+        </div>
+      </countdown-timer>
+      {%- if message_count > 0 -%}
+        <template data-marquee>{{ marquee_html }}</template>
+      {%- endif -%}
+    {%- endif -%}
+  </div>
+
+  <script src="{{ 'component-announcement.js' | asset_url }}" type="module" defer></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.announcement_bar.name",
+  "limit": 1,
+  "enabled_on": {
+    "groups": [
+      "header"
+    ]
+  },
+  "max_blocks": 6,
+  "settings": [
+    {
+      "type": "select",
+      "id": "variant",
+      "label": "t:sections.announcement_bar.settings.variant.label",
+      "options": [
+        {
+          "value": "marquee",
+          "label": "t:sections.announcement_bar.settings.variant.options__marquee"
+        },
+        {
+          "value": "countdown",
+          "label": "t:sections.announcement_bar.settings.variant.options__countdown"
+        }
+      ],
+      "default": "marquee"
+    },
+    {
+      "type": "color",
+      "id": "color_background",
+      "label": "t:sections.announcement_bar.settings.color_background.label",
+      "info": "t:sections.announcement_bar.settings.color_background.info",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "color_text",
+      "label": "t:sections.announcement_bar.settings.color_text.label",
+      "info": "t:sections.announcement_bar.settings.color_text.info",
+      "default": "#00FF00"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.announcement_bar.settings.messages_header.content"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_separator",
+      "label": "t:sections.announcement_bar.settings.show_separator.label",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "speed",
+      "label": "t:sections.announcement_bar.settings.speed.label",
+      "min": 20,
+      "max": 80,
+      "step": 5,
+      "unit": "t:sections.announcement_bar.settings.speed.unit",
+      "default": 40,
+      "info": "t:sections.announcement_bar.settings.speed.info"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.announcement_bar.settings.header_countdown.content"
+    },
+    {
+      "type": "text",
+      "id": "countdown_title",
+      "label": "t:sections.announcement_bar.settings.countdown_title.label",
+      "default": "t:sections.announcement_bar.defaults.countdown_title",
+      "info": "t:sections.announcement_bar.settings.countdown_title.info"
+    },
+    {
+      "type": "text",
+      "id": "countdown_label",
+      "label": "t:sections.announcement_bar.settings.countdown_label.label",
+      "default": "t:sections.announcement_bar.defaults.countdown_label",
+      "info": "t:sections.announcement_bar.settings.countdown_label.info"
+    },
+    {
+      "type": "text",
+      "id": "countdown_end",
+      "label": "t:sections.announcement_bar.settings.countdown_end.label",
+      "info": "t:sections.announcement_bar.settings.countdown_end.info",
+      "placeholder": "t:sections.announcement_bar.settings.countdown_end.placeholder"
+    },
+    {
+      "type": "url",
+      "id": "countdown_link",
+      "label": "t:sections.announcement_bar.settings.countdown_link.label",
+      "info": "t:sections.announcement_bar.settings.countdown_link.info"
+    },
+    {
+      "type": "text",
+      "id": "countdown_cta",
+      "label": "t:sections.announcement_bar.settings.countdown_cta.label",
+      "default": "t:sections.announcement_bar.defaults.countdown_cta",
+      "info": "t:sections.announcement_bar.settings.countdown_cta.info"
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_after_end",
+      "label": "t:sections.announcement_bar.settings.hide_after_end.label",
+      "info": "t:sections.announcement_bar.settings.hide_after_end.info",
+      "default": false
+    }
+  ],
+  "blocks": [
+    {
+      "type": "message",
+      "name": "t:sections.announcement_bar.blocks.message.name",
+      "limit": 6,
+      "settings": [
+        {
+          "type": "text",
+          "id": "text",
+          "label": "t:sections.announcement_bar.blocks.message.settings.text.label",
+          "info": "t:sections.announcement_bar.blocks.message.settings.text.info"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "t:sections.announcement_bar.blocks.message.settings.link.label",
+          "info": "t:sections.announcement_bar.blocks.message.settings.link.info"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.announcement_bar.name",
+      "blocks": [
+        {
+          "type": "message",
+          "settings": {
+            "text": "t:sections.announcement_bar.defaults.message_1"
+          }
+        },
+        {
+          "type": "message",
+          "settings": {
+            "text": "t:sections.announcement_bar.defaults.message_2"
+          }
+        },
+        {
+          "type": "message",
+          "settings": {
+            "text": "t:sections.announcement_bar.defaults.message_3"
+          }
+        },
+        {
+          "type": "message",
+          "settings": {
+            "text": "t:sections.announcement_bar.defaults.message_4"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

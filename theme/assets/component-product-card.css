@@ -1,0 +1,544 @@
+/*
+ * Product card (Penpot DS/08). Desktop values at >= 750px, mobile below.
+ * One link per card: the title link's ::after covers the card; the heart, the hover bar and the + / bell are
+ * positioned siblings with a higher z-index. Motion is transform/opacity only and hover effects are gated on
+ * (hover: hover). Price styles live in base.css (.price).
+ */
+
+.product-card {
+  --card-radius: 12px;
+  --card-gap: 10px;
+  --card-info-gap: 6px;
+  --card-control: 32px;
+  --card-inset: 8px;
+  --card-swatch: 10px;
+  --card-swatch-gap: 5px;
+
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-gap);
+  min-width: 0;
+
+  @media (min-width: 750px) {
+    --card-radius: var(--radius-card);
+    --card-gap: 16px;
+    --card-info-gap: 8px;
+    --card-control: 36px;
+    --card-inset: 12px;
+    --card-swatch: 12px;
+    --card-swatch-gap: 6px;
+  }
+}
+
+/* The shell is <product-form> or a div; it must not affect layout. */
+.product-card__shell {
+  display: contents;
+}
+
+/* ---------- Media ---------- */
+
+.product-card__media {
+  position: relative;
+  aspect-ratio: var(--product-media-ratio, 4 / 5);
+  overflow: hidden;
+  border-radius: var(--card-radius);
+  background: var(--color-fog);
+}
+
+.product-card__images {
+  position: absolute;
+  inset: 0;
+}
+
+.product-card__media .product-card__image {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  object-fit: cover;
+}
+
+/* Image 2 is only requested and shown where hover exists (display: none images are never fetched). */
+.product-card__media .product-card__image--hover {
+  display: none;
+}
+
+@media (hover: hover) {
+  .product-card__images {
+    transition: transform 600ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .product-card__media .product-card__image--hover {
+    display: block;
+    opacity: 0;
+    transition: opacity 300ms ease;
+  }
+
+  .product-card:hover .product-card__images {
+    transform: scale(1.04);
+  }
+
+  .product-card:hover .product-card__image--hover {
+    opacity: 1;
+  }
+}
+
+/* Sold-out veil */
+.product-card--sold-out .product-card__media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgb(255 255 255 / 0.5);
+  pointer-events: none;
+}
+
+/* ---------- Badges ---------- */
+
+.product-card__badges {
+  position: absolute;
+  inset-block-start: var(--card-inset);
+  inset-inline-start: var(--card-inset);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  /* Leave room for the heart on the opposite corner; extra badges wrap instead of running under it. */
+  max-inline-size: calc(100% - var(--card-control) - 3 * var(--card-inset));
+  pointer-events: none;
+}
+
+.product-card__badge {
+  display: inline-flex;
+  align-items: center;
+  block-size: 20px;
+  padding-inline: 8px;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  @media (min-width: 750px) {
+    block-size: 24px;
+    padding-inline: 10px;
+    font-size: 11px;
+  }
+}
+
+/* Volt is only ever a fill here: the sale pill is ink with Volt text, never Volt text on white. */
+.product-card__badge--sale {
+  color: var(--color-volt);
+  background: var(--color-ink);
+}
+
+.product-card__badge--custom {
+  color: var(--color-ink);
+  background: var(--color-volt);
+}
+
+.product-card__badge--sold-out {
+  color: var(--color-paper);
+  background: var(--color-ink);
+}
+
+/* ---------- Wishlist heart ---------- */
+
+.product-card__wishlist {
+  position: absolute;
+  inset-block-start: var(--card-inset);
+  inset-inline-end: var(--card-inset);
+  z-index: 2;
+  display: block;
+}
+
+.product-card__heart {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--card-control);
+  block-size: var(--card-control);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font-size: 16px;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
+
+  @media (min-width: 750px) {
+    font-size: 18px;
+  }
+
+  /* 44px touch target around the visible circle */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+
+  &:focus-visible {
+    box-shadow: var(--focus-ring), 0 2px 8px rgb(0 0 0 / 0.1);
+  }
+
+  &[aria-pressed='true'] .icon {
+    fill: currentColor;
+  }
+}
+
+/* ---------- Hover quick-add bar (pointer devices only) ---------- */
+
+.product-card__bar {
+  position: absolute;
+  inset-inline: var(--card-inset);
+  inset-block-end: var(--card-inset);
+  z-index: 2;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  block-size: 48px;
+  padding-block: 0;
+  padding-inline: 20px 6px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.0862em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: #fff;
+  background: rgb(0 0 0 / 0.6);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.2),
+    0 8px 24px rgb(0 0 0 / 0.3);
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+}
+
+.product-card__bar-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 50%;
+  font-size: 18px;
+  color: var(--color-ink);
+  background: var(--color-volt);
+}
+
+@media (hover: hover) {
+  .product-card__bar {
+    display: flex;
+    transition:
+      opacity 200ms ease,
+      transform 200ms ease;
+  }
+
+  .product-card:hover .product-card__bar {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
+
+/* Size chips (Penpot COL card "Quick add" with sizes): label left, 32px glass chips right; sold out struck through. */
+.product-card__bar--sizes {
+  gap: 8px;
+  padding-inline-end: 6px;
+}
+
+.product-card__sizes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.product-card__size {
+  flex: none;
+  min-inline-size: 32px;
+  block-size: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  color: #fff;
+  background: rgb(255 255 255 / 0.12);
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      color: var(--color-ink);
+      background: #fff;
+    }
+  }
+
+  &:disabled {
+    color: rgb(255 255 255 / 0.45);
+    text-decoration: line-through;
+    cursor: not-allowed;
+  }
+
+  &[aria-busy='true'] {
+    opacity: 0.6;
+  }
+}
+
+/* Quick view (collection and search cards): a pill under the heart, from 1024px on hover and keyboard focus. */
+.product-card__quick-view {
+  position: absolute;
+  inset-block-start: calc(var(--card-inset) + 44px);
+  inset-inline-end: var(--card-inset);
+  z-index: 2;
+  display: none;
+  min-block-size: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+  cursor: pointer;
+  opacity: 0;
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+    opacity: 1;
+  }
+
+  @media (min-width: 1024px) {
+    display: block;
+  }
+}
+
+@media (hover: hover) {
+  .product-card:hover .product-card__quick-view {
+    opacity: 1;
+  }
+}
+
+/* ---------- Info ---------- */
+
+.product-card__info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-info-gap);
+  min-width: 0;
+}
+
+.product-card__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3846;
+  color: var(--color-ink);
+
+  @media (min-width: 750px) {
+    font-size: 15px;
+    line-height: 1.3333;
+  }
+}
+
+.product-card--sold-out .product-card__title {
+  color: var(--color-concrete);
+}
+
+.product-card__link {
+  color: inherit;
+  text-decoration: none;
+
+  /* Full-card hit area: nothing else in the card is a link ancestor of another control. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--card-radius);
+  }
+
+  /* The ring wraps the whole card (the overlay), not just the title text. */
+  &:focus-visible {
+    box-shadow: none;
+  }
+
+  &:focus-visible::after {
+    box-shadow: var(--focus-ring);
+  }
+}
+
+/* ---------- Colour dots ---------- */
+
+.product-card__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--card-swatch-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.product-card__swatch {
+  inline-size: var(--card-swatch);
+  block-size: var(--card-swatch);
+  border-radius: 50%;
+  background: var(--swatch-color, var(--color-fog));
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.3);
+}
+
+.product-card__swatch--selected {
+  margin-inline: 1.5px;
+  box-shadow:
+    0 0 0 1.5px var(--color-paper),
+    0 0 0 2.5px var(--color-ink);
+}
+
+.product-card__swatch-more {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--color-concrete);
+
+  @media (min-width: 750px) {
+    font-size: 12px;
+  }
+}
+
+/* ---------- Price row + quick add ---------- */
+
+.product-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-block-size: var(--card-control);
+}
+
+.product-card__form {
+  margin: 0;
+}
+
+.product-card__add {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: var(--card-control);
+  block-size: var(--card-control);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font-size: 16px;
+  text-decoration: none;
+  color: var(--color-paper);
+  background: var(--color-ink);
+  transition: opacity 200ms ease;
+
+  @media (min-width: 750px) {
+    font-size: 18px;
+  }
+
+  /* 44px touch target around the visible circle */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+
+  &[aria-busy='true'] {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
+.product-card__add--notify {
+  color: var(--color-ink);
+  background: var(--color-fog);
+}
+
+@media (hover: hover) {
+  .product-card__add:hover {
+    color: var(--color-ink);
+    background: var(--color-volt);
+  }
+}
+
+.product-card__bar[aria-busy='true'] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* ---------- Quick-add error: ink border + icon + bold text, never red ---------- */
+
+.product-card__error-body {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-control);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3846;
+  color: var(--color-ink);
+  background: var(--color-paper);
+
+  &[hidden] {
+    display: none;
+  }
+
+  .icon {
+    margin-block-start: 0.1em;
+    font-size: 16px;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card__images,
+  .product-card__image--hover,
+  .product-card__bar,
+  .product-card__add {
+    transition: none;
+  }
+
+  .product-card:hover .product-card__images {
+    transform: none;
+  }
+
+  .product-card__bar {
+    transform: none;
+  }
+}

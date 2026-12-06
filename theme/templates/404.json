@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-404",
+      "settings": {
+        "collection": "best-sellers"
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

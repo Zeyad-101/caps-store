@@ -1,0 +1,238 @@
+{%- comment -%}
+  Cart drawer (spec section 11): a modal <dialog> from the right (>= 768px, 480px wide) or a full-width sheet below.
+  Rendered once, statically, from layout/theme.liquid, and re-fetched through the Section Rendering API
+  (sections['cart-drawer']) after every cart change: <cart-drawer> (assets/component-cart.js) swaps the inner
+  [data-cart-drawer-body] element, so everything that changes with the cart lives inside it and the live region
+  [data-cart-status] stays outside. All cart copy lives in the Cart theme settings (global, not per section).
+  Between the line list and the summary, in Penpot order: accessory suggestions (snippets/cart-suggestions), complete
+  the look (snippets/cart-look, filled lazily by <cart-look>) and the discount / note / gift wrap block
+  (snippets/cart-extras). The gift wrap line is not listed with the lines and is not counted.
+{%- endcomment -%}
+
+{%- comment -%} Closed at first paint (and needs JS to open): non-blocking, open() waits for it. {%- endcomment -%}
+<link rel="stylesheet" href="{{ 'section-cart-drawer.css' | asset_url }}" media="print" onload="this.media='all'" onerror="this.media='all'" data-defer-css>
+
+{%- capture visible_count %}{% render 'cart-count' %}{% endcapture -%}
+
+{%- liquid
+  assign visible_count = visible_count | plus: 0
+  assign is_empty = false
+  if visible_count == 0
+    assign is_empty = true
+  endif
+
+  assign gift_variant_id = settings.cart_gift_wrap_product.variants.first.id
+
+  assign first_line = nil
+  for item in cart.items
+    unless item.variant_id == gift_variant_id
+      assign first_line = item
+      break
+    endunless
+  endfor
+
+  assign gift_stranded = false
+  if is_empty and cart.item_count > 0
+    assign gift_stranded = true
+  endif
+
+  assign status_one = 'cart.drawer.status_updated' | t: count: 1 | replace: '1', '[count]'
+  assign status_other = 'cart.drawer.status_updated' | t: count: 2 | replace: '2', '[count]'
+  assign status_empty = 'cart.drawer.status_empty' | t
+  assign status_updating = 'cart.drawer.updating' | t
+  assign error_generic = 'cart.drawer.update_error' | t
+
+  assign empty_heading = settings.cart_empty_heading | escape
+  if empty_heading == blank
+    assign empty_heading = 'cart.drawer.empty_heading' | t
+  endif
+  assign empty_text = settings.cart_empty_text | escape
+  if empty_text == blank
+    assign empty_text = 'cart.drawer.empty_text' | t
+  endif
+  assign button_1_label = settings.cart_empty_button_1_label | escape
+  if button_1_label == blank
+    assign button_1_label = 'cart.drawer.empty_button_1' | t
+  endif
+  assign button_2_label = settings.cart_empty_button_2_label | escape
+  if button_2_label == blank
+    assign button_2_label = 'cart.drawer.empty_button_2' | t
+  endif
+  assign cod_note = settings.cart_cod_note | escape
+  if cod_note == blank
+    assign cod_note = 'cart.drawer.cod_note' | t
+  endif
+
+  assign best_sellers = settings.cart_empty_collection
+  assign total_money = cart.total_price | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code
+  assign has_discount = false
+  if cart.total_discount > 0
+    assign has_discount = true
+  endif
+
+  assign threshold_cents = settings.free_shipping_threshold | times: 100
+  assign shipping_free = false
+  if threshold_cents > 0 and cart.total_price >= threshold_cents
+    assign shipping_free = true
+  endif
+-%}
+
+<cart-drawer id="CartDrawer"
+  data-gift-wrap-variant="{{ gift_variant_id }}"
+  {% if gift_stranded %}data-gift-stranded{% endif %}
+  data-status-one="{{ status_one }}"
+  data-status-other="{{ status_other }}"
+  data-status-empty="{{ status_empty }}"
+  data-status-updating="{{ status_updating }}"
+  data-error-generic="{{ error_generic }}"
+>
+  <dialog class="cart-drawer" aria-labelledby="CartDrawerTitle">
+    <div class="cart-drawer__inner" data-cart-drawer-body>
+      <div class="cart-drawer__header" data-cart-header>
+        <h2 class="cart-drawer__title" id="CartDrawerTitle" tabindex="-1" data-focus-key="title">
+          {%- if is_empty -%}
+            {{- 'cart.drawer.title' | t -}}
+          {%- else -%}
+            {{- 'cart.drawer.title_count' | t: count: visible_count -}}
+          {%- endif -%}
+        </h2>
+        <button
+          type="button"
+          class="cart-drawer__close"
+          data-cart-close
+          data-focus-key="close"
+          aria-label="{{ 'cart.drawer.close' | t }}"
+        >
+          {%- render 'icon', name: 'x' -%}
+        </button>
+      </div>
+
+      <div class="cart-drawer__scroll" data-cart-scroll>
+        {%- render 'cart-free-shipping' -%}
+
+        {%- if is_empty -%}
+          <div class="cart-drawer__empty">
+            <span class="cart-empty__icon" aria-hidden="true">{% render 'icon', name: 'shopping-bag' %}</span>
+            <h3 class="cart-empty__title" id="CartDrawerEmptyHeading" tabindex="-1" data-cart-empty-title data-focus-key="empty-title">{{ empty_heading }}</h3>
+            <p class="cart-empty__text">{{ empty_text }}</p>
+            {%- if settings.cart_empty_button_1_link != blank or settings.cart_empty_button_2_link != blank -%}
+              <div class="cart-empty__actions">
+                {%- if settings.cart_empty_button_1_link != blank -%}
+                  <a class="cart-button cart-button--primary" href="{{ settings.cart_empty_button_1_link }}">{{ button_1_label }}</a>
+                {%- endif -%}
+                {%- if settings.cart_empty_button_2_link != blank -%}
+                  <a class="cart-button cart-button--secondary" href="{{ settings.cart_empty_button_2_link }}">{{ button_2_label }}</a>
+                {%- endif -%}
+              </div>
+            {%- endif -%}
+          </div>
+
+          {%- if best_sellers != blank and best_sellers.products_count > 0 -%}
+            <section class="cart-best" aria-labelledby="CartBestTitle">
+              <div class="cart-best__head">
+                <h3 class="cart-best__title" id="CartBestTitle">{{ 'cart.drawer.best_sellers' | t }}</h3>
+                <a class="cart-best__all" href="{{ best_sellers.url }}">{{ 'cart.drawer.view_all' | t }}</a>
+              </div>
+              <ul class="cart-best__grid" role="list">
+                {%- for product in best_sellers.products limit: 4 -%}
+                  <li>
+                    {%- render 'product-card',
+                      product: product,
+                      sizes: '(min-width: 768px) 208px, 45vw',
+                      heading_tag: 'h4'
+                    -%}
+                  </li>
+                {%- endfor -%}
+              </ul>
+            </section>
+          {%- endif -%}
+        {%- else -%}
+          <ul class="cart-lines" role="list" aria-label="{{ 'cart.drawer.items' | t }}" data-cart-lines>
+            {%- for item in cart.items -%}
+              {%- unless item.variant_id == gift_variant_id -%}
+                <li class="cart-lines__item">
+                  {%- render 'cart-line', item: item -%}
+                </li>
+              {%- endunless -%}
+            {%- endfor -%}
+          </ul>
+
+          {%- render 'cart-suggestions', line: first_line -%}
+          {%- render 'cart-look', line: first_line -%}
+          {%- render 'cart-extras', gift_variant_id: gift_variant_id -%}
+
+          <dl class="cart-summary">
+            <div class="cart-summary__row">
+              <dt>{{ 'cart.subtotal' | t }}</dt>
+              <dd>{{ cart.original_total_price | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code }}</dd>
+            </div>
+            {%- comment -%}
+              cart.discount_applications covers cart-level discounts and line-level ones (their amounts are the
+              sum of the lines' discount_allocations), so one row per application shows everything.
+            {%- endcomment -%}
+            {%- for application in cart.discount_applications -%}
+              {%- if application.total_allocated_amount > 0 -%}
+                <div class="cart-summary__row">
+                  <dt>
+                    {{- 'cart.drawer.discount' | t }} <span class="cart-summary__code">{{ application.title | escape }}</span>
+                  </dt>
+                  <dd><span class="cart-chip">&minus;{{ application.total_allocated_amount | money_without_currency | remove: '.00' | append: ' ' | append: cart.currency.iso_code }}</span></dd>
+                </div>
+              {%- endif -%}
+            {%- endfor -%}
+            <div class="cart-summary__row">
+              <dt>{{ 'cart.drawer.shipping' | t }}</dt>
+              <dd>
+                {%- if shipping_free -%}
+                  <span class="cart-chip">{{ 'cart.drawer.shipping_free' | t }}</span>
+                {%- else -%}
+                  {{ 'cart.drawer.shipping_calculated' | t }}
+                {%- endif -%}
+              </dd>
+            </div>
+            <div class="cart-summary__row cart-summary__row--total">
+              <dt>{{ 'cart.drawer.total' | t }}</dt>
+              <dd>{{ total_money }}</dd>
+            </div>
+          </dl>
+        {%- endif -%}
+      </div>
+
+      {%- unless is_empty -%}
+        <div class="cart-drawer__footer" data-cart-footer>
+          <p class="cart-drawer__total">
+            <span>
+              {%- if has_discount -%}
+                {{- 'cart.drawer.total_after_discount' | t -}}
+              {%- else -%}
+                {{- 'cart.subtotal' | t -}}
+              {%- endif -%}
+            </span>
+            <span>{{ total_money }}</span>
+          </p>
+          <form class="cart-drawer__checkout" id="CartDrawerCheckout" action="{{ routes.cart_url }}" method="post">
+            <button type="submit" name="checkout" class="cart-button cart-button--primary">
+              {{- 'cart.drawer.checkout' | t: total: total_money -}}
+            </button>
+          </form>
+          <p class="cart-drawer__cod">
+            {%- render 'icon', name: 'banknote' -%}
+            <span>{{ cod_note }}</span>
+          </p>
+        </div>
+      {%- endunless -%}
+    </div>
+
+    <p class="visually-hidden" aria-live="polite" data-cart-status></p>
+  </dialog>
+
+  <script src="{{ 'component-cart.js' | asset_url }}" type="module" defer></script>
+  <script src="{{ 'component-product-form.js' | asset_url }}" type="module" defer></script>
+</cart-drawer>
+
+{% schema %}
+{
+  "name": "t:sections.cart_drawer.name",
+  "settings": []
+}
+{% endschema %}

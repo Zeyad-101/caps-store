@@ -1,0 +1,144 @@
+{%- comment -%}
+  Search results page. Shares the collection page's look (assets/section-main-collection.css): the black band with
+  the h1 "Search" and the search form, then the toolbar (filters and sort, snippets/facets.liquid), the product grid
+  with Load more, and any matching pages and articles in a simple list. No results: a message, trending searches
+  (Theme settings → Search) and 4 products from the popular collection. No query: the form and trending searches.
+  The form searches products (type=product, prefix matching on the last word).
+{%- endcomment -%}
+{%- liquid
+  assign terms = search.terms | strip
+  assign trending = settings.search_trending_terms | split: ','
+  assign has_query = false
+  if search.performed and terms != blank
+    assign has_query = true
+  endif
+-%}
+
+{{ 'section-main-collection.css' | asset_url | stylesheet_tag }}
+{%- comment -%} Before the toolbar it styles, so it never arrives late and shifts the layout. {%- endcomment -%}
+{%- if has_query -%}
+  {{ 'component-facets.css' | asset_url | stylesheet_tag }}
+{%- endif -%}
+
+<div class="collection search-page" id="SearchSection-{{ section.id }}" data-section-id="{{ section.id }}">
+  {%- paginate search.results by 24 -%}
+    {%- comment -%} No black banner: the page starts with the search box; the h1 stays for SEO and screen readers. {%- endcomment -%}
+    <h1 class="visually-hidden">{{ 'general.search.title' | t }}</h1>
+    <div class="search-page__top container">
+      <search class="search-page__search">
+        <form class="search-page__form" action="{{ routes.search_url }}" method="get" role="search">
+          <label class="visually-hidden" for="SearchInput-{{ section.id }}">{{ 'general.search.label' | t }}</label>
+          <input class="search-page__input" id="SearchInput-{{ section.id }}" type="search" name="q" value="{{ terms | escape_once }}" placeholder="{{ 'general.search.label' | t }}" autocomplete="off">
+          <input type="hidden" name="type" value="product">
+          <input type="hidden" name="options[prefix]" value="last">
+          <button class="search-page__submit" type="submit" aria-label="{{ 'general.search.submit' | t }}">{% render 'icon', name: 'search' %}</button>
+        </form>
+      </search>
+      {%- if has_query -%}
+        <p class="search-page__count" data-count-label>
+          {{- 'general.search.results_count' | t: count: search.results_count, terms: terms -}}
+        </p>
+      {%- endif -%}
+    </div>
+
+    <div class="collection__body container">
+      {%- if has_query -%}
+        <div id="ProductGridContainer" class="collection__results">
+          {%- render 'facets', results: search, section_id: section.id, url: routes.search_url -%}
+          <div class="collection__results-body" data-facets-results>
+            {%- if search.results_count > 0 -%}
+            {%- liquid
+              comment
+                Count products only: the grid skips pages and articles, so "Showing N" must too.
+              endcomment
+              assign product_results = search.results | where: 'object_type', 'product'
+              assign shown = paginate.current_offset | plus: product_results.size
+              assign eager = 4
+              if paginate.current_page > 1
+                assign eager = 0
+              endif
+              assign other_results = search.results | where: 'object_type', 'page'
+              assign article_results = search.results | where: 'object_type', 'article'
+              assign other_results = other_results | concat: article_results
+            -%}
+            {%- render 'product-grid', products: search.results, eager_count: eager, quick_view: true -%}
+            {%- if other_results.size > 0 -%}
+              <div class="search-page__others">
+                <h2 class="search-page__others-title text-h4">{{ 'general.search.pages' | t }}</h2>
+                <ul role="list">
+                  {%- for item in other_results -%}
+                    <li><a href="{{ item.url }}">{{ item.title | escape }}</a></li>
+                  {%- endfor -%}
+                </ul>
+              </div>
+            {%- endif -%}
+            <div class="collection-more">
+              <p class="collection-more__count" data-count aria-live="polite">
+                {{- 'collections.showing' | t: shown: shown, total: paginate.items -}}
+              </p>
+              <span class="collection-more__bar" aria-hidden="true">
+                <span class="collection-more__fill" style="--progress: {{ shown | times: 1.0 | divided_by: paginate.items }};"></span>
+              </span>
+              {%- if paginate.next -%}
+                <load-more data-section-id="{{ section.id }}" data-next-url="{{ paginate.next.url }}">
+                  <a class="collection-btn collection-btn--outline" href="{{ paginate.next.url }}" data-loading="{{ 'collections.loading' | t }}">
+                    {{- 'collections.load_more' | t -}}
+                  </a>
+                </load-more>
+              {%- endif -%}
+            </div>
+            {%- else -%}
+              <div class="collection-empty search-page__empty">
+                <span class="collection-empty__icon" aria-hidden="true">{% render 'icon', name: 'search' %}</span>
+                <h2 class="collection-empty__title text-h3">{{ 'general.search.no_results' | t: terms: terms }}</h2>
+                <p class="collection-empty__text">{{ 'general.search.no_results_text' | t }}</p>
+              </div>
+              {%- assign popular = settings.search_popular_collection -%}
+              {%- if popular != blank and popular.products.size > 0 -%}
+                <div class="collection-suggest">
+                  <h2 class="collection-suggest__title text-h4">{{ 'collections.you_might_like' | t }}</h2>
+                  {%- assign popular_products = popular.products | slice: 0, 4 -%}
+                  {%- render 'product-grid', products: popular_products, eager_count: 0 -%}
+                </div>
+              {%- endif -%}
+            {%- endif -%}
+          </div>
+        </div>
+      {%- endif -%}
+      {%- if has_query == false or search.results_count == 0 -%}
+        <div class="collection-empty search-page__empty">
+          {%- if trending.size > 0 -%}
+            <div class="search-page__trending">
+              <h2 class="search-page__trending-title">{{ 'general.search.trending' | t }}</h2>
+              <ul class="collection-tabs__list search-page__terms" role="list">
+                {%- for term in trending -%}
+                  {%- assign term_clean = term | strip -%}
+                  {%- if term_clean == blank -%}{%- continue -%}{%- endif -%}
+                  <li><a class="collection-tabs__tab" href="{{ routes.search_url }}?q={{ term_clean | url_encode }}&type=product&options%5Bprefix%5D=last">{{ term_clean | escape }}</a></li>
+                {%- endfor -%}
+              </ul>
+            </div>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+  {%- endpaginate -%}
+</div>
+
+<script src="{{ 'component-collection.js' | asset_url }}" type="module" defer></script>
+<script src="{{ 'component-product-form.js' | asset_url }}" type="module" defer></script>
+{%- if has_query -%}
+  <script src="{{ 'component-facets.js' | asset_url }}" type="module" defer></script>
+{%- endif -%}
+{%- if settings.enable_quick_view -%}
+  {{ 'component-quick-view.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'component-quick-view.js' | asset_url }}" type="module" defer></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.main_search.name",
+  "class": "section-main-search",
+  "settings": []
+}
+{% endschema %}

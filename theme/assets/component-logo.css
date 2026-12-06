@@ -1,0 +1,133 @@
+/* Logo: sizes, drop shadows and the 3D spin. Loaded by the header and the footer.
+   The SVG symbol lives in snippets/logo-symbol.liquid. Elements inside <use> only see
+   properties inherited through the <use>, so the shine is driven by custom properties. */
+
+.logo-sprite {
+  /* Gradients and clip paths need the sprite rendered, so keep it laid out but invisible. */
+  position: absolute;
+  display: block;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
+}
+
+.logo {
+  --logo-shadow:
+    drop-shadow(0 0 9px rgb(255 255 255 / 0.1)) drop-shadow(0 2.2px 4.4px rgb(0 0 0 / 0.6));
+
+  /* The box never grows wider than the mark: width is clamped to what the max height allows.
+     --logo-ratio is the SVG's 200.6 / 38.3, or the uploaded image's own ratio (set inline). */
+  --logo-ratio: 5.2376;
+  --logo-max-height: 28px;
+
+  display: block;
+  inline-size: min(140px, calc(var(--logo-max-height) * var(--logo-ratio)));
+  max-block-size: var(--logo-max-height);
+  aspect-ratio: var(--logo-ratio);
+  filter: var(--logo-shadow);
+  backface-visibility: visible;
+  transform-origin: 50% 50%;
+}
+
+.logo__svg,
+.logo__image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.logo__image {
+  object-fit: contain;
+  object-position: left center;
+}
+
+#demo-logo {
+  overflow: visible;
+}
+
+.logo__shine-band {
+  transform-box: fill-box;
+  animation-name: var(--logo-shine, none);
+  animation-duration: 7.2s;
+  animation-iteration-count: 3;
+  animation-play-state: var(--logo-play, running);
+}
+
+.logo--header {
+  @media (min-width: 1024px) {
+    --logo-max-height: 40px;
+
+    inline-size: min(var(--logo-width, 200px), calc(var(--logo-max-height) * var(--logo-ratio)));
+  }
+}
+
+.logo--footer {
+  --logo-shadow:
+    drop-shadow(0 0 16px rgb(255 255 255 / 0.1)) drop-shadow(0 3.9px 7.8px rgb(0 0 0 / 0.6));
+
+  inline-size: 186px;
+  max-block-size: none;
+
+  @media (min-width: 750px) {
+    inline-size: 340px;
+  }
+}
+
+.logo--drawer {
+  --logo-shadow:
+    drop-shadow(0 0 6.4px rgb(255 255 255 / 0.1)) drop-shadow(0 1.5px 3px rgb(0 0 0 / 0.6));
+
+  inline-size: 132px;
+  max-block-size: none;
+}
+
+.logo--animate {
+  --logo-shine: demo-logo-shine;
+  --logo-play: running;
+
+  /* Three turns after load, then still (WCAG 2.2.2: nothing moves on its own for more than 5 s without a pause). */
+  animation: demo-logo-spin 7.2s 3;
+
+  &:hover {
+    --logo-play: paused;
+
+    animation-play-state: paused;
+  }
+}
+
+@keyframes demo-logo-spin {
+  0% {
+    transform: perspective(900px) rotateY(0deg);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  16.667%,
+  100% {
+    transform: perspective(900px) rotateY(360deg);
+  }
+}
+
+@keyframes demo-logo-shine {
+  0% {
+    transform: translateX(-100%);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  16.667%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo--animate {
+    --logo-shine: none;
+
+    animation: none;
+  }
+
+  .logo__shine-band {
+    animation: none;
+  }
+}

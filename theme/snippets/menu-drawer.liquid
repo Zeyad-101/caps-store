@@ -1,0 +1,328 @@
+{% doc %}
+  Mobile menu drawer: a modal <dialog> sliding in from the left (below 1024px; the header hides the hamburger
+  above that). Level 1 lists the menu, two category tiles and the utility links; a link with sub-links opens its
+  own level 2 panel inside the drawer. The footer (WhatsApp, socials, country and currency) stays pinned.
+  Behaviour lives in <menu-drawer> (assets/component-header.js); styles in assets/component-menu-drawer.css.
+  Needs {% render 'logo-symbol' %} once on the page (the header emits it).
+
+  Optional parts render nothing when their setting is blank: the utility list, a tile without an image, link or
+  label, the featured card without a title or link, the WhatsApp button without a number.
+
+  A level 2 row follows the mega menu column rule: its meta line is the `meta_text` of the header's `mega_item_meta`
+  block attached to the row (snippets/menu-link-match.liquid), else the product count of a collection link (nothing at 0). No pill:
+  `pill_style` always has a value (default solid), so it cannot signal an explicit pill.
+
+  @param {object} menu - The menu (link_list) to list on level 1.
+  @param {object} [utility_menu] - The utility links (link_list); blank hides the list.
+  @param {object} [blocks] - The header section's blocks (looked up for `mega_item_meta`).
+  @param {object} settings_section - The header section's settings (tiles and mobile featured card).
+  @param {string} [highlight_link] - URL of the link that gets the Volt dot.
+  @param {string} [highlight_title] - Lower-cased title of the link that gets the Volt dot (used when highlight_link is blank).
+
+  @example
+  {% render 'menu-drawer', menu: menu, utility_menu: section.settings.utility_menu, blocks: section.blocks, settings_section: section.settings, highlight_link: section.settings.highlight_link, highlight_title: 'new drops' %}
+{% enddoc %}
+
+{%- liquid
+  assign brand_name = settings.copyright_name | default: shop.name
+  assign has_whatsapp = false
+  if settings.whatsapp_number != blank
+    assign has_whatsapp = true
+  endif
+
+  assign has_featured = false
+  if settings_section.mobile_featured_title != blank and settings_section.mobile_featured_link != blank
+    assign has_featured = true
+  endif
+
+  assign tile_ids = 'tile_1,tile_2' | split: ','
+-%}
+
+<menu-drawer>
+  <dialog id="MenuDrawer" class="menu-drawer" aria-label="{{ 'header.menu' | t }}">
+    <div class="menu-drawer__inner">
+      <div class="menu-drawer__stage">
+        {%- comment -%} Level 1 {%- endcomment -%}
+        <div class="menu-drawer__root" data-menu-root>
+          <div class="menu-drawer__bar">
+            <a
+              class="menu-drawer__logo"
+              href="{{ routes.root_url }}"
+              aria-label="{{ 'header.home_label' | t: shop: brand_name }}"
+            >
+              {%- render 'logo', context: 'drawer' -%}
+            </a>
+            <button
+              type="button"
+              class="menu-drawer__close"
+              data-menu-close
+              aria-label="{{ 'header.close_menu' | t }}"
+            >
+              {%- render 'icon', name: 'x' -%}
+            </button>
+          </div>
+
+          <div class="menu-drawer__scroll">
+            {%- if menu != blank and menu.links.size > 0 -%}
+              <nav aria-label="{{ 'accessibility.main_navigation' | t }}">
+                <ul class="menu-drawer__list" role="list">
+                  {%- for link in menu.links -%}
+                    <li class="menu-drawer__item">
+                      {%- if link.links.size > 0 -%}
+                        <button
+                          type="button"
+                          class="menu-drawer__link"
+                          data-menu-level2
+                          aria-expanded="false"
+                          aria-controls="MenuLevel2-{{ forloop.index }}"
+                        >
+                          <span>{{ link.title | escape }}</span>
+                          {%- render 'icon', name: 'chevron-right' -%}
+                        </button>
+                      {%- else -%}
+                        <a
+                          class="menu-drawer__link"
+                          href="{{ link.url }}"
+                          {% if link.current %}aria-current="page"{% endif %}
+                        >
+                          <span>
+                            {{- link.title | escape -}}
+                            {%- capture is_highlight -%}
+                              {%- render 'menu-link-match', link: link, url: highlight_link, title: highlight_title -%}
+                            {%- endcapture -%}
+                            {%- if is_highlight contains 'true' -%}
+                              <span class="menu-drawer__dot" aria-hidden="true"></span>
+                            {%- endif -%}
+                          </span>
+                        </a>
+                      {%- endif -%}
+                    </li>
+                  {%- endfor -%}
+                </ul>
+              </nav>
+            {%- endif -%}
+
+            {%- liquid
+              assign valid_tiles = ''
+              for tile_id in tile_ids
+                assign tile_image_key = tile_id | append: '_image'
+                assign tile_label_key = tile_id | append: '_label'
+                assign tile_link_key = tile_id | append: '_link'
+                if settings_section[tile_image_key] != blank and settings_section[tile_label_key] != blank and settings_section[tile_link_key] != blank
+                  assign valid_tiles = valid_tiles | append: tile_id | append: ','
+                endif
+              endfor
+              assign valid_tiles = valid_tiles | split: ','
+            -%}
+            {%- if valid_tiles.size > 0 -%}
+              <div class="menu-drawer__tiles">
+                {%- for tile_id in valid_tiles -%}
+                  {%- assign tile_image_key = tile_id | append: '_image' -%}
+                  {%- assign tile_label_key = tile_id | append: '_label' -%}
+                  {%- assign tile_link_key = tile_id | append: '_link' -%}
+                  <a class="menu-drawer__tile" href="{{ settings_section[tile_link_key] }}">
+                    {%- render 'responsive-image',
+                      image: settings_section[tile_image_key],
+                      sizes: '150px',
+                      widths: '150,300,450',
+                      loading: 'lazy',
+                      alt: '',
+                      class: 'menu-drawer__tile-image'
+                    -%}
+                    <span class="menu-drawer__tile-label">{{ settings_section[tile_label_key] | escape }}</span>
+                  </a>
+                {%- endfor -%}
+              </div>
+            {%- endif -%}
+
+            {%- if utility_menu != blank and utility_menu.links.size > 0 -%}
+              <nav class="menu-drawer__utility" aria-label="{{ 'header.drawer.utility' | t }}">
+                <ul role="list">
+                  {%- for link in utility_menu.links -%}
+                    {%- liquid
+                      assign link_url = link.url | downcase
+                      assign utility_icon = 'arrow-right'
+                      assign is_wishlist = false
+                      if link_url contains 'size'
+                        assign utility_icon = 'ruler'
+                      elsif link_url contains 'account' or link_url contains 'track' or link_url contains 'order'
+                        assign utility_icon = 'truck'
+                      elsif link_url contains 'wishlist'
+                        assign utility_icon = 'heart'
+                        assign is_wishlist = true
+                      elsif link_url contains 'contact'
+                        assign utility_icon = 'mail'
+                      endif
+                    -%}
+                    <li>
+                      <a class="menu-drawer__utility-link" href="{{ link.url }}">
+                        {%- render 'icon', name: utility_icon -%}
+                        <span>{{ link.title | escape }}</span>
+                        {%- if is_wishlist and settings.enable_wishlist -%}
+                          <wishlist-count class="menu-drawer__count" data-format="paren" hidden></wishlist-count>
+                        {%- endif -%}
+                      </a>
+                    </li>
+                  {%- endfor -%}
+                </ul>
+              </nav>
+            {%- endif -%}
+          </div>
+        </div>
+
+        {%- comment -%} Level 2: one panel per link that has children {%- endcomment -%}
+        {%- for link in menu.links -%}
+          {%- if link.links.size > 0 -%}
+            {%- assign title_id = 'MenuLevel2Title-' | append: forloop.index -%}
+            <div
+              class="menu-drawer__panel"
+              id="MenuLevel2-{{ forloop.index }}"
+              role="group"
+              aria-labelledby="{{ title_id }}"
+              hidden
+            >
+              <div class="menu-drawer__bar">
+                <button
+                  type="button"
+                  class="menu-drawer__back"
+                  data-menu-back
+                  aria-label="{{ 'header.drawer.back_label' | t }}"
+                >
+                  {%- render 'icon', name: 'chevron-left' -%}
+                  <span>{{ 'header.drawer.back' | t }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="menu-drawer__close"
+                  data-menu-close
+                  aria-label="{{ 'header.close_menu' | t }}"
+                >
+                  {%- render 'icon', name: 'x' -%}
+                </button>
+              </div>
+
+              <div class="menu-drawer__scroll">
+                <div class="menu-drawer__heading">
+                  <h2 class="menu-drawer__title" id="{{ title_id }}" tabindex="-1" data-menu-title>{{ link.title | escape }}</h2>
+                  <a class="menu-drawer__shop-all" href="{{ link.url }}">{{ 'header.mega.shop_all' | t: title: link.title }}</a>
+                </div>
+
+                <ul class="menu-drawer__list" role="list">
+                  {%- for child in link.links -%}
+                    {%- liquid
+                      assign meta_block = nil
+                      for block in blocks
+                        if block.type == 'mega_item_meta'
+                          capture is_match
+                            render 'menu-link-match', link: child, url: block.settings.menu_link, title: block.settings.link_title
+                          endcapture
+                          if is_match contains 'true'
+                            assign meta_block = block
+                            break
+                          endif
+                        endif
+                      endfor
+
+                      assign meta_line = ''
+                      if child.type == 'collection_link'
+                        if child.object.products_count > 0
+                          assign meta_line = 'header.mega.styles' | t: count: child.object.products_count
+                        endif
+                      endif
+                      if meta_block != nil and meta_block.settings.meta_text != blank
+                        assign meta_line = meta_block.settings.meta_text | escape
+                      endif
+                    -%}
+                    <li class="menu-drawer__item">
+                      <a
+                        class="menu-drawer__child"
+                        href="{{ child.url }}"
+                        {% if child.current %}aria-current="page"{% endif %}
+                        {{ meta_block.shopify_attributes }}
+                      >
+                        <span class="menu-drawer__child-name">{{ child.title | escape }}</span>
+                        {%- if meta_line != blank -%}
+                          <span class="menu-drawer__child-count">{{ meta_line }}</span>
+                        {%- endif -%}
+                        {%- render 'icon', name: 'chevron-right' -%}
+                      </a>
+                    </li>
+                  {%- endfor -%}
+                </ul>
+
+                {%- if has_featured -%}
+                  <p class="menu-drawer__eyebrow">{{ 'header.drawer.featured' | t }}</p>
+                  <a class="menu-drawer__featured" href="{{ settings_section.mobile_featured_link }}">
+                    {%- if settings_section.mobile_featured_image != blank -%}
+                      {%- render 'responsive-image',
+                        image: settings_section.mobile_featured_image,
+                        sizes: '310px',
+                        widths: '310,620,930',
+                        loading: 'lazy',
+                        alt: '',
+                        class: 'menu-drawer__featured-image'
+                      -%}
+                    {%- endif -%}
+                    {%- if settings_section.mobile_featured_eyebrow != blank -%}
+                      <span class="menu-drawer__featured-eyebrow">{{ settings_section.mobile_featured_eyebrow | escape }}</span>
+                    {%- endif -%}
+                    <span class="menu-drawer__featured-title">{{ settings_section.mobile_featured_title | escape }}</span>
+                    <span class="menu-drawer__featured-cta">{{ 'header.drawer.shop_now' | t }}</span>
+                  </a>
+                {%- endif -%}
+              </div>
+            </div>
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+
+      <div class="menu-drawer__footer">
+        {%- if has_whatsapp -%}
+          <a
+            class="menu-drawer__cta"
+            href="{% render 'whatsapp-url' %}"
+            target="_blank"
+            rel="noopener"
+          >
+            {%- render 'icon', name: 'whatsapp' -%}
+            <span>{{ 'header.drawer.chat_whatsapp' | t }}</span>
+            <span class="visually-hidden">{{ 'accessibility.opens_new_tab' | t }}</span>
+          </a>
+        {%- endif -%}
+        <div class="menu-drawer__meta">
+          {%- if settings.instagram_url != blank or has_whatsapp -%}
+          <ul class="menu-drawer__socials" role="list" aria-label="{{ 'header.drawer.socials' | t }}">
+            {%- if settings.instagram_url != blank -%}
+              <li>
+                <a
+                  class="menu-drawer__social"
+                  href="{{ settings.instagram_url | escape }}"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="{{ 'header.drawer.instagram' | t }} {{ 'accessibility.opens_new_tab' | t }}"
+                >
+                  {%- render 'icon', name: 'instagram' -%}
+                </a>
+              </li>
+            {%- endif -%}
+            {%- if has_whatsapp -%}
+              <li>
+                <a
+                  class="menu-drawer__social"
+                  href="{% render 'whatsapp-url' %}"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="{{ 'header.drawer.whatsapp' | t }} {{ 'accessibility.opens_new_tab' | t }}"
+                >
+                  {%- render 'icon', name: 'whatsapp' -%}
+                </a>
+              </li>
+            {%- endif -%}
+          </ul>
+          {%- endif -%}
+          <p class="menu-drawer__locale">{{ localization.country.name }} · {{ cart.currency.iso_code }}</p>
+        </div>
+      </div>
+    </div>
+  </dialog>
+</menu-drawer>

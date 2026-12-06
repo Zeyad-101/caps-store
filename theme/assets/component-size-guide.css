@@ -1,0 +1,112 @@
+/* Size guide dialog (snippets/size-guide.liquid): a centred sheet with a striped table, image and note. */
+
+.size-guide {
+  inline-size: min(560px, 100% - 32px);
+  max-block-size: min(85dvh, 760px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-panel);
+  color: var(--color-ink);
+  background: var(--color-paper);
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: rgb(0 0 0 / 0.55);
+  }
+}
+
+.size-guide__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px;
+  border-block-end: 1px solid var(--color-fog);
+}
+
+.size-guide__title {
+  margin: 0;
+}
+
+.size-guide__close {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 1px solid var(--color-fog);
+  border-radius: 50%;
+  background: var(--color-paper);
+  cursor: pointer;
+
+  & svg {
+    inline-size: 18px;
+    block-size: 18px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.size-guide__body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+}
+
+.size-guide__scroll {
+  overflow-x: auto;
+}
+
+.size-guide__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: start;
+
+  & th {
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.11em;
+    text-align: start;
+    text-transform: uppercase;
+    background: var(--color-fog);
+  }
+
+  & td,
+  & tbody th {
+    padding: 10px 12px;
+    border-block-end: 1px solid var(--color-fog);
+  }
+
+  /* Row headers (the size names) keep the body look, just bold. */
+  & tbody th {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+    background: transparent;
+  }
+}
+
+.size-guide__image {
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--radius-card);
+}
+
+.size-guide__note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.43;
+  color: var(--color-concrete);
+}

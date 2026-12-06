@@ -1,0 +1,86 @@
+{% doc %}
+  One customer-video card for sections/ugc-videos.liquid (a capsule with poster, lazy video and round mute button).
+  Used for both sources: the section's Video blocks and the "UGC video" metaobject entries.
+  MP4 sources are compared by their short side (portrait videos): the smallest of at least 480, else the smallest.
+  Poster: the given poster, else the video's preview image, else the product's photo.
+
+  @param {number} index - 0-based card position (also the dot it belongs to).
+  @param {object} [video] - An uploaded video (block setting or metaobject file).
+  @param {object} [poster] - A poster image.
+  @param {product} [card_product] - The product shown in the video.
+  @param {string} [caption] - Short caption, read out by screen readers.
+  @param {string} [handle] - The customer's Instagram handle.
+  @param {string} sizes - The poster's sizes attribute.
+  @param {string} [attributes] - Extra attributes for the <li> (theme editor block attributes).
+
+  @example
+  {% render 'ugc-card', index: 0, video: block.settings.video, poster: block.settings.poster, sizes: poster_sizes %}
+{% enddoc %}
+{%- liquid
+  assign video_src = ''
+  if video != blank
+    assign preview_short = 0
+    assign smallest_short = 0
+    assign smallest_src = ''
+    for source in video.sources
+      if source.format == 'mp4'
+        assign source_short = source.width | at_most: source.height
+        if source_short >= 480
+          if preview_short == 0 or source_short < preview_short
+            assign preview_short = source_short
+            assign video_src = source.url
+          endif
+        endif
+        if smallest_short == 0 or source_short < smallest_short
+          assign smallest_short = source_short
+          assign smallest_src = source.url
+        endif
+      endif
+    endfor
+    if video_src == blank
+      assign video_src = smallest_src
+    endif
+  endif
+
+  assign card_poster = poster
+  if card_poster == blank and video != blank
+    assign card_poster = video.preview_image
+  endif
+  if card_poster == blank and card_product != blank
+    assign card_poster = card_product.featured_image
+  endif
+
+  assign number = index | plus: 1
+  assign card_handle = handle | strip
+  if card_handle != blank and caption != blank
+    assign card_label = 'sections.ugc_videos.play_caption' | t: handle: card_handle, caption: caption
+  elsif card_handle != blank
+    assign card_label = 'sections.ugc_videos.play' | t: handle: card_handle
+  else
+    assign card_label = 'sections.ugc_videos.play_untitled' | t: number: number
+  endif
+-%}
+<li class="ugc-card" data-index="{{ index }}" aria-label="{{ card_label | escape }}" {{ attributes }}>
+  <div class="ugc-card__media">
+    {%- if card_poster != blank -%}
+      {%- liquid
+        assign poster_loading = 'lazy'
+        if index == 0
+          assign poster_loading = 'eager'
+        endif
+      -%}
+      {{- card_poster | image_url: width: 560, height: 996, crop: 'center' | image_tag: widths: '280,420,560', sizes: sizes, class: 'ugc-card__poster', alt: '', loading: poster_loading -}}
+    {%- endif -%}
+    {%- if video_src != blank -%}
+      <video class="ugc-card__video" muted playsinline preload="none" data-src="{{ video_src }}" aria-hidden="true"></video>
+      {%- comment -%} Pointer shortcut for the mute button: tapping the card gives it sound. {%- endcomment -%}
+      <span class="ugc-card__tap" data-ugc-tap aria-hidden="true"></span>
+    {%- endif -%}
+  </div>
+  {%- if video_src != blank -%}
+    <button type="button" class="ugc-card__sound" data-ugc-sound aria-pressed="false" aria-label="{{ 'sections.ugc_videos.sound' | t: number: number }}">
+      {%- render 'icon', name: 'volume-x' -%}
+      {%- render 'icon', name: 'volume-2' -%}
+    </button>
+  {%- endif -%}
+</li>

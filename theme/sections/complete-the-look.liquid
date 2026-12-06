@@ -1,0 +1,92 @@
+{%- comment -%}
+  Complete the look (Penpot PDP / 02): the current product beside up to 2 others, each with a checkbox, a running
+  total and one button that adds every checked item in a single Cart API request, then opens the cart drawer.
+  Products: the product's custom.complete_the_look metafield; when empty, Shopify's complementary recommendations
+  (Search and Discovery), fetched after load (component-recommendations.js). With neither, the section stays hidden.
+  The pair discount applies at checkout through the automatic discounts.
+{%- endcomment -%}
+{%- liquid
+  assign look = product.metafields.custom.complete_the_look.value
+  assign others = look
+  if recommendations.performed?
+    assign others = recommendations.products
+  endif
+  assign other_count = 0
+  for p in others limit: 2
+    if p.available
+      assign other_count = other_count | plus: 1
+    endif
+  endfor
+-%}
+{{ 'section-product-rows.css' | asset_url | stylesheet_tag }}
+
+<complete-the-look
+  class="look container"
+  data-section-id="{{ section.id }}"
+  {% if look == blank and recommendations.performed? == false and product != blank %}data-url="{{ routes.product_recommendations_url }}?product_id={{ product.id }}&limit=4&intent=complementary&section_id={{ section.id }}"{% endif %}
+  {% if other_count == 0 %}hidden{% endif %}
+>
+  {%- if section.settings.heading != blank -%}
+    <h2 class="product-rows__heading text-h2">{{ section.settings.heading | escape }}</h2>
+  {%- endif -%}
+  <div class="look__grid">
+    <ul class="look__items" role="list" data-look-items>
+      {%- if product != blank -%}
+        {%- render 'look-item', product: product, current: true -%}
+      {%- endif -%}
+      {%- assign shown = 0 -%}
+      {%- for p in others -%}
+        {%- if p.available == false or p.id == product.id -%}{%- continue -%}{%- endif -%}
+        {%- render 'look-item', product: p -%}
+        {%- assign shown = shown | plus: 1 -%}
+        {%- if shown == 2 -%}{%- break -%}{%- endif -%}
+      {%- endfor -%}
+    </ul>
+    <div class="look__summary">
+      <p class="look__total">
+        <span>{{ 'products.look.total' | t }}</span>
+        <strong data-look-total aria-live="polite"></strong>
+      </p>
+      <button
+        type="button"
+        class="collection-btn look__add"
+        data-look-add
+        data-label-two="{{ 'products.look.add_both' | t }}"
+        data-label-all="{{ 'products.look.add_all' | t: count: '[count]' }}"
+        data-label-one="{{ 'products.add_to_cart' | t }}"
+        data-error="{{ 'products.card.add_error' | t }}"
+      >
+        {{- 'products.look.add_both' | t -}}
+      </button>
+      <p class="look__error" role="alert" data-look-error hidden></p>
+    </div>
+  </div>
+</complete-the-look>
+<script src="{{ 'component-recommendations.js' | asset_url }}" type="module" defer></script>
+
+{% schema %}
+{
+  "name": "t:sections.complete_the_look.name",
+  "tag": "section",
+  "enabled_on": {
+    "templates": ["product"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:sections.complete_the_look.settings.heading.label",
+      "default": "t:sections.complete_the_look.defaults.heading"
+    },
+    {
+      "type": "paragraph",
+      "content": "t:sections.complete_the_look.settings.help.content"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.complete_the_look.name"
+    }
+  ]
+}
+{% endschema %}

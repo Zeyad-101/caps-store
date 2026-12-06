@@ -1,0 +1,24 @@
+{% doc %}
+  Shuffles the list right before it and leaves data-show of its items visible (snippets are used by
+  sections/featured-collection.liquid when "random order" is on). Inline and classic on purpose: it runs before the
+  list is first painted, so nothing jumps. Without JavaScript the server's first items stay visible.
+
+  @example
+  {% render 'featured-shuffle' %}
+{% enddoc %}
+
+<script>
+  (() => {
+    const list = document.currentScript?.previousElementSibling;
+    if (!list) return;
+    const items = [...list.children];
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
+    }
+    for (const [index, item] of items.entries()) {
+      list.appendChild(item);
+      item.hidden = index >= Number(list.dataset.show);
+    }
+  })();
+</script>

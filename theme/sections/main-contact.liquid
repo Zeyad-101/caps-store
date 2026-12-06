@@ -1,0 +1,140 @@
+{%- comment -%}
+  Contact page (/pages/contact, template page.contact). The page title (h1) and an intro, two big cards (WhatsApp from
+  Theme settings → Contact, Instagram from the Instagram link; each hidden when its setting is empty), a response-time
+  note, then the contact form (name, email, phone, message). Success and error messages use an ink border and an
+  icon, never red. Styles: assets/section-pages.css.
+{%- endcomment -%}
+{%- liquid
+  assign page_heading = page.title
+  if page_heading == blank
+    assign page_heading = 'pages.contact.title' | t
+  endif
+-%}
+{{ 'section-pages.css' | asset_url | stylesheet_tag }}
+
+<div class="page-shell container">
+  <header class="page-header">
+    <h1 class="page-header__title text-h1 visually-hidden">{{ page_heading | escape }}</h1>
+    {%- if section.settings.intro != blank -%}
+      <p class="page-header__intro">{{ section.settings.intro | escape }}</p>
+    {%- endif -%}
+  </header>
+
+  {%- if settings.whatsapp_number != blank or settings.instagram_url != blank or settings.support_email != blank or settings.store_address != blank -%}
+    <div class="contact-cards">
+      {%- if settings.whatsapp_number != blank -%}
+        <a class="contact-card contact-card--whatsapp" href="{% render 'whatsapp-url' %}" target="_blank" rel="noopener">
+          <span class="contact-card__icon">{% render 'icon', name: 'whatsapp' %}</span>
+          <span class="contact-card__text">
+            <span class="contact-card__title">{{ 'pages.contact.whatsapp' | t }}<span class="visually-hidden"> {{ 'accessibility.opens_new_tab' | t }}</span></span>
+            <span class="contact-card__sub">{{ 'pages.contact.whatsapp_sub' | t }}</span>
+          </span>
+          {%- render 'icon', name: 'arrow-up-right' -%}
+        </a>
+      {%- endif -%}
+      {%- if settings.instagram_url != blank -%}
+        <a class="contact-card" href="{{ settings.instagram_url | escape }}" target="_blank" rel="noopener">
+          <span class="contact-card__icon">{% render 'icon', name: 'instagram' %}</span>
+          <span class="contact-card__text">
+            <span class="contact-card__title">{{ 'pages.contact.instagram' | t }}<span class="visually-hidden"> {{ 'accessibility.opens_new_tab' | t }}</span></span>
+            <span class="contact-card__sub">{{ 'pages.contact.instagram_sub' | t }}</span>
+          </span>
+          {%- render 'icon', name: 'arrow-up-right' -%}
+        </a>
+      {%- endif -%}
+      {%- assign support_email = settings.support_email | strip -%}
+      {%- if support_email != blank -%}
+        <a class="contact-card" href="mailto:{{ support_email | escape }}">
+          <span class="contact-card__icon">{% render 'icon', name: 'mail' %}</span>
+          <span class="contact-card__text">
+            <span class="contact-card__title">{{ 'pages.contact.email_card' | t }}</span>
+            <span class="contact-card__sub">{{ support_email | escape }}</span>
+          </span>
+          {%- render 'icon', name: 'arrow-up-right' -%}
+        </a>
+      {%- endif -%}
+      {%- if settings.store_address != blank -%}
+        <div class="contact-card contact-card--static">
+          <span class="contact-card__icon">{% render 'icon', name: 'package' %}</span>
+          <span class="contact-card__text">
+            <span class="contact-card__title">{{ 'pages.contact.address' | t }}</span>
+            <span class="contact-card__sub">{{ settings.store_address | escape | newline_to_br }}</span>
+          </span>
+        </div>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+
+  {%- if section.settings.response_text != blank -%}
+    <div class="contact-note">
+      {%- render 'icon', name: 'clock' -%}
+      <div>
+        <h2 class="contact-note__title">{{ 'pages.contact.response_title' | t }}</h2>
+        <p class="contact-note__text">{{ section.settings.response_text | escape }}</p>
+      </div>
+    </div>
+  {%- endif -%}
+
+  {%- if page.content != blank -%}
+    <div class="rte page-shell__content">{{ page.content }}</div>
+  {%- endif -%}
+
+  <div class="contact-form">
+    <h2 class="contact-form__title text-h3">{{ 'pages.contact.form_title' | t }}</h2>
+    {%- form 'contact', id: 'ContactForm', class: 'contact-form__form' -%}
+      {%- if form.posted_successfully? -%}
+        <p class="form-message form-message--success" role="status">
+          {%- render 'icon', name: 'check' -%}
+          {{ 'pages.contact.success' | t }}
+        </p>
+      {%- elsif form.errors -%}
+        <div class="form-message form-message--error" role="alert" id="ContactFormErrors" tabindex="-1" autofocus>
+          {%- render 'icon', name: 'alert-circle' -%}
+          <div>{{ form.errors | default_errors }}</div>
+        </div>
+      {%- endif -%}
+      <div class="contact-form__row">
+        <div class="field">
+          <label class="field__label" for="ContactName">{{ 'pages.contact.name' | t }}</label>
+          <input class="field__input" type="text" id="ContactName" name="contact[name]" autocomplete="name" value="{{ form.name | escape }}">
+        </div>
+        <div class="field">
+          <label class="field__label" for="ContactEmail">{{ 'pages.contact.email' | t }} <span aria-hidden="true">*</span></label>
+          <input class="field__input" type="email" id="ContactEmail" name="contact[email]" autocomplete="email" required value="{{ form.email | escape }}"{% if form.errors %} aria-describedby="ContactFormErrors"{% endif %}{% if form.errors contains 'email' %} aria-invalid="true"{% endif %}>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field__label" for="ContactPhone">{{ 'pages.contact.phone' | t }}</label>
+        <input class="field__input" type="tel" id="ContactPhone" name="contact[phone]" autocomplete="tel" value="{{ form.phone | escape }}">
+      </div>
+      <div class="field">
+        <label class="field__label" for="ContactBody">{{ 'pages.contact.message' | t }} <span aria-hidden="true">*</span></label>
+        <textarea class="field__input field__input--area" id="ContactBody" name="contact[body]" rows="6" required{% if form.errors %} aria-describedby="ContactFormErrors"{% endif %}{% if form.errors contains 'body' %} aria-invalid="true"{% endif %}>{{ form.body | escape }}</textarea>
+      </div>
+      <button type="submit" class="page-btn">{{ 'pages.contact.send' | t }}</button>
+    {%- endform -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.main_contact.name",
+  "class": "section-main-contact",
+  "settings": [
+    {
+      "type": "text",
+      "id": "intro",
+      "label": "t:sections.main_contact.settings.intro.label",
+      "info": "t:sections.main_contact.settings.intro.info",
+      "default": "t:sections.main_contact.defaults.intro"
+    },
+    {
+      "type": "textarea",
+      "id": "response_text",
+      "label": "t:sections.main_contact.settings.response_text.label",
+      "info": "t:sections.main_contact.settings.response_text.info",
+      "default": "t:sections.main_contact.defaults.response_text"
+    }
+  ]
+}
+{% endschema %}

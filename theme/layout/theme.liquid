@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="{{ request.locale.iso_code }}">
+  <head>
+    {% render 'head' %}
+    {%- comment -%} Header, menu drawer and footer share it; linked here once so no disabled section can take it away. {%- endcomment -%}
+    {{ 'component-logo.css' | asset_url | stylesheet_tag }}
+    {%- liquid
+      assign cards_at_first_paint = false
+      if content_for_layout contains 'data-product-cards'
+        comment
+          Block on the card styles only when cards sit in the first two sections (above the fold). Lower down (the
+          home page's featured collection is section 4) the deferred link below is in place long before they scroll in.
+        endcomment
+        assign before_cards = content_for_layout | split: 'data-product-cards' | first
+        assign sections_before = before_cards | split: 'class="shopify-section' | size | minus: 1
+        if sections_before <= 2
+          assign cards_at_first_paint = true
+        endif
+      endif
+    -%}
+    {%- comment -%} Sections that show product cards at first paint carry data-product-cards: block on the card styles. {%- endcomment -%}
+    {%- if cards_at_first_paint %}
+      <link rel="stylesheet" href="{{ 'component-product-card.css' | asset_url }}" data-card-css>
+    {%- endif %}
+    {{ content_for_header }}
+  </head>
+
+  <body>
+    <a class="skip-link" href="#MainContent">{{ 'accessibility.skip_to_content' | t }}</a>
+
+    {% sections 'header-group' %}
+
+    <main id="MainContent" tabindex="-1">
+      {%- comment -%} Home page without a hero heading (hero removed or its heading cleared): keep one h1 for SEO and screen readers. {%- endcomment -%}
+      {%- if request.page_type == 'index' -%}
+        {%- unless content_for_layout contains '<h1' -%}
+          <h1 class="visually-hidden">{{ settings.copyright_name | default: shop.name | escape }}</h1>
+        {%- endunless -%}
+      {%- endif -%}
+      {{ content_for_layout }}
+    </main>
+
+    {% sections 'footer-group' %}
+
+    {% section 'cart-drawer' %}
+
+    {%- comment -%}
+      Product card styles, linked once per page. Where every card sits in a closed dialog they do not block rendering
+      (the dialog's open() waits for them); pages that show cards at first paint linked them in <head> instead.
+      The search styles are inserted before whichever link carries data-card-css, to keep the cascade order.
+    {%- endcomment -%}
+    {%- unless cards_at_first_paint -%}
+      <link rel="stylesheet" href="{{ 'component-product-card.css' | asset_url }}" media="print" onload="this.media='all'" onerror="this.media='all'" data-defer-css data-card-css>
+    {%- endunless -%}
+
+    {%- if settings.enable_predictive_search -%}
+      {% section 'predictive-search' %}
+    {%- endif -%}
+
+    {% render 'structured-data' %}
+  </body>
+</html>

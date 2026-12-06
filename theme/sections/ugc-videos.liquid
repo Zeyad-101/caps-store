@@ -1,0 +1,273 @@
+{%- comment -%}
+  Customer videos ("Seen on the street"), rebuilt 2026-12-01 to match the "World wide experts had their say" row on
+  shop-gulforchid.com: a centred kicker and heading (Volt bar behind the heading), then a horizontal scroll-snap slider
+  of capsule (9:16, stadium-shaped) video cards. Phones: one centred card with both neighbours peeking. Tablets: about
+  2.5 cards. Computers (990px+): 4 columns of 25% with the 4th peeking, plus prev/next arrows. Each card has a small
+  round mute button bottom-right. Pill dots under the slider (the active one is a long pill) and a pause control.
+
+  Playback (component-ugc-feed.js): it opens on the middle card (centred) and plays from there; one video at a time,
+  muted, for 2 seconds, then the slider moves to the next card,
+  forever, only while the row is on screen and the tab is visible. Tapping a card (or its mute button) gives that card
+  sound and holds the auto-advance until it ends or is muted again. The pause button stops everything (WCAG 2.2.2).
+  Reduced motion, Save-Data or 2G: no auto-advance and no autoplay (posters; a tap still plays with sound).
+  Videos load only when the row is near the screen, card by card; the poster covers the card until the video plays.
+
+  Source: Video blocks added right here in the theme editor (upload a video, poster, handle, caption, product; drag
+  to reorder, hide or delete). With no blocks: the `videos` setting (Content → Metaobjects → UGC video) or, with
+  source "product", the product's custom.ugc_videos metafield. Poster: entry poster → video preview image → product image. No card: nothing renders
+  (5 placeholder cards in the theme editor).
+{%- endcomment -%}
+
+{%- liquid
+  assign ugc_entries = section.settings.videos
+  if section.settings.source == 'product'
+    assign ugc_entries = product.metafields.custom.ugc_videos.value
+  endif
+  comment
+    Video blocks added in the theme editor win; without any, the picked "UGC video" entries (or, with source
+    "product", the product's custom.ugc_videos metafield) are used.
+  endcomment
+  assign use_blocks = false
+  if section.blocks.size > 0
+    assign use_blocks = true
+  endif
+  assign card_count = 0
+  if use_blocks
+    for block in section.blocks
+      if block.settings.video != blank or block.settings.poster != blank or block.settings.product != blank
+        assign card_count = card_count | plus: 1
+      endif
+    endfor
+  else
+    for entry in ugc_entries
+      if entry.video.value != blank or entry.poster.value != blank or entry.product.value != blank
+        assign card_count = card_count | plus: 1
+      endif
+    endfor
+  endif
+
+  assign heading_id = 'UgcHeading-' | append: section.id
+  assign poster_sizes = '(min-width: 990px) 280px, (min-width: 750px) 38vw, 64vw'
+-%}
+
+{%- if card_count > 0 or request.design_mode and section.settings.source != 'product' -%}
+  {{ 'section-ugc-videos.css' | asset_url | stylesheet_tag }}
+
+  <ugc-feed
+    class="ugc section-rhythm"
+    data-rhythm="light"
+    style="--section-pt: {{ section.settings.padding_top }}px; --section-pb: {{ section.settings.padding_bottom }}px;"
+    {%- if section.settings.heading != blank %} role="region" aria-labelledby="{{ heading_id }}"{% else %} role="region" aria-label="{{ 'sections.ugc_videos.region' | t }}"{% endif %}
+  >
+    <div class="ugc__container">
+      <header class="ugc__head">
+        {%- if section.settings.eyebrow != blank -%}
+          <p class="ugc__kicker">{{ section.settings.eyebrow | escape }}</p>
+        {%- endif -%}
+        {%- if section.settings.heading != blank -%}
+          <h2 class="ugc__title" id="{{ heading_id }}">
+            {%- if section.settings.highlight_heading -%}
+              <span class="ugc__highlight">{{ section.settings.heading | escape }}</span>
+            {%- else -%}
+              {{- section.settings.heading | escape -}}
+            {%- endif -%}
+          </h2>
+        {%- endif -%}
+        {%- if section.settings.text != blank -%}
+          <p class="ugc__sub">{{ section.settings.text | escape }}</p>
+        {%- endif -%}
+      </header>
+
+      <div class="ugc__viewport">
+        {%- if card_count > 1 -%}
+          <button type="button" class="ugc__arrow ugc__arrow--prev" data-ugc-step="-1" aria-label="{{ 'sections.ugc_videos.previous_video' | t }}">
+            {%- render 'icon', name: 'arrow-left' -%}
+          </button>
+        {%- endif -%}
+        <ul class="ugc__track" role="list">
+          {%- assign card_index = 0 -%}
+          {%- if use_blocks -%}
+            {%- for block in section.blocks -%}
+              {%- assign b = block.settings -%}
+              {%- if b.video == blank and b.poster == blank and b.product == blank -%}{%- continue -%}{%- endif -%}
+              {%- render 'ugc-card', index: card_index, video: b.video, poster: b.poster, card_product: b.product, caption: b.caption, handle: b.instagram_handle, sizes: poster_sizes, attributes: block.shopify_attributes -%}
+              {%- assign card_index = card_index | plus: 1 -%}
+            {%- endfor -%}
+          {%- else -%}
+            {%- for entry in ugc_entries -%}
+              {%- if entry.video.value == blank and entry.poster.value == blank and entry.product.value == blank -%}{%- continue -%}{%- endif -%}
+              {%- render 'ugc-card', index: card_index, video: entry.video.value, poster: entry.poster.value, card_product: entry.product.value, caption: entry.caption.value, handle: entry.instagram_handle.value, sizes: poster_sizes -%}
+              {%- assign card_index = card_index | plus: 1 -%}
+            {%- endfor -%}
+          {%- endif -%}
+          {%- if card_count == 0 -%}
+            {%- for i in (1..5) -%}
+              <li class="ugc-card" aria-hidden="true">
+                <div class="ugc-card__media">{{ 'lifestyle-1' | placeholder_svg_tag: 'ugc-card__poster' }}</div>
+              </li>
+            {%- endfor -%}
+          {%- endif -%}
+        </ul>
+        {%- if card_count > 1 -%}
+          <button type="button" class="ugc__arrow ugc__arrow--next" data-ugc-step="1" aria-label="{{ 'sections.ugc_videos.next_video' | t }}">
+            {%- render 'icon', name: 'arrow-right' -%}
+          </button>
+        {%- endif -%}
+      </div>
+
+      {%- if card_count > 1 -%}
+        <div class="ugc__nav">
+          <button type="button" class="ugc__pause" data-ugc-pause aria-pressed="false" aria-label="{{ 'sections.ugc_videos.pause_all' | t }}">
+            {%- render 'icon', name: 'pause' -%}
+            {%- render 'icon', name: 'play' -%}
+          </button>
+          <div class="ugc__dots">
+            {%- comment -%} The slider opens on the middle card (component-ugc-feed.js, middleIndex). {%- endcomment -%}
+            {%- assign middle_index = card_count | minus: 1 | divided_by: 2 -%}
+            {%- for i in (1..card_count) -%}
+              <button type="button" class="ugc__dot{% if forloop.index0 == middle_index %} is-active{% endif %}" data-dot="{{ forloop.index0 }}" aria-label="{{ 'sections.ugc_videos.go_to' | t: number: i, total: card_count }}"{% if forloop.index0 == middle_index %} aria-current="true"{% endif %}></button>
+            {%- endfor -%}
+          </div>
+        </div>
+      {%- endif -%}
+    </div>
+  </ugc-feed>
+  {%- if card_count > 0 -%}
+    <script src="{{ 'component-ugc-feed.js' | asset_url }}" type="module" defer></script>
+  {%- endif -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.ugc_videos.name",
+  "tag": "section",
+  "disabled_on": {
+    "groups": [
+      "header",
+      "footer"
+    ]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "t:sections.ugc_videos.settings.eyebrow.label",
+      "default": "t:sections.ugc_videos.defaults.eyebrow"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:sections.ugc_videos.settings.heading.label",
+      "default": "t:sections.ugc_videos.defaults.heading"
+    },
+    {
+      "type": "checkbox",
+      "id": "highlight_heading",
+      "label": "t:sections.ugc_videos.settings.highlight_heading.label",
+      "info": "t:sections.ugc_videos.settings.highlight_heading.info",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "text",
+      "label": "t:sections.ugc_videos.settings.text.label",
+      "default": "t:sections.ugc_videos.defaults.text"
+    },
+    {
+      "type": "metaobject_list",
+      "id": "videos",
+      "metaobject_type": "ugc_video",
+      "limit": 10,
+      "label": "t:sections.ugc_videos.settings.videos.label",
+      "info": "t:sections.ugc_videos.settings.videos.info"
+    },
+    {
+      "type": "select",
+      "id": "source",
+      "label": "t:sections.ugc_videos.settings.source.label",
+      "info": "t:sections.ugc_videos.settings.source.info",
+      "options": [
+        {
+          "value": "picked",
+          "label": "t:sections.ugc_videos.settings.source.options.picked"
+        },
+        {
+          "value": "product",
+          "label": "t:sections.ugc_videos.settings.source.options.product"
+        }
+      ],
+      "default": "picked"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.spacing.header"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 160,
+      "step": 8,
+      "unit": "t:sections.spacing.unit",
+      "label": "t:sections.spacing.padding_top",
+      "info": "t:sections.spacing.padding_top_info",
+      "default": 32
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 160,
+      "step": 8,
+      "unit": "t:sections.spacing.unit",
+      "label": "t:sections.spacing.padding_bottom",
+      "info": "t:sections.spacing.padding_bottom_info",
+      "default": 32
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.ugc_videos.name"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "video",
+      "name": "t:sections.ugc_videos.blocks.video.name",
+      "settings": [
+        {
+          "type": "video",
+          "id": "video",
+          "label": "t:sections.ugc_videos.blocks.video.settings.video.label",
+          "info": "t:sections.ugc_videos.blocks.video.settings.video.info"
+        },
+        {
+          "type": "image_picker",
+          "id": "poster",
+          "label": "t:sections.ugc_videos.blocks.video.settings.poster.label",
+          "info": "t:sections.ugc_videos.blocks.video.settings.poster.info"
+        },
+        {
+          "type": "text",
+          "id": "instagram_handle",
+          "label": "t:sections.ugc_videos.blocks.video.settings.instagram_handle.label",
+          "info": "t:sections.ugc_videos.blocks.video.settings.instagram_handle.info"
+        },
+        {
+          "type": "text",
+          "id": "caption",
+          "label": "t:sections.ugc_videos.blocks.video.settings.caption.label",
+          "info": "t:sections.ugc_videos.blocks.video.settings.caption.info"
+        },
+        {
+          "type": "product",
+          "id": "product",
+          "label": "t:sections.ugc_videos.blocks.video.settings.product.label",
+          "info": "t:sections.ugc_videos.blocks.video.settings.product.info"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 12
+}
+{% endschema %}
