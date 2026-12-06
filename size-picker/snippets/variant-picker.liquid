@@ -1,0 +1,104 @@
+{% doc %}
+  Variant picker: one fieldset per option. Color / Colour shows swatches, Size shows a five-column grid of square boxes,
+  other options show pills. A value with no available variant for the other selections is marked sold out (a size gets
+  a diagonal line across its box) but stays selectable. The Size option gets a "Size guide" button when a guide exists:
+  the product's custom.size_guide metafield, else the first collection that has one.
+
+  @param {product} product - The product.
+  @param {string} section_id - The section id. A form with data-product-form="{section_id}" gets the chosen variant id.
+
+  @example
+  {% render 'variant-picker', product: product, section_id: section.id %}
+{% enddoc %}
+
+{%- unless product.has_only_default_variant -%}
+  {%- liquid
+    assign guide = product.metafields.custom.size_guide.value
+    if guide == blank
+      for c in product.collections
+        if c.metafields.custom.size_guide.value != blank
+          assign guide = c.metafields.custom.size_guide.value
+          break
+        endif
+      endfor
+    endif
+    assign guide_id = 'SizeGuide-' | append: section_id
+  -%}
+  {{ 'variant-picker.css' | asset_url | stylesheet_tag }}
+  <variant-picker class="variant-picker" data-section-id="{{ section_id }}">
+    {%- for option in product.options_with_values -%}
+      {%- liquid
+        assign name_down = option.name | downcase
+        assign is_color = false
+        assign is_size = false
+        assign value_class = 'pill'
+        if name_down == 'color' or name_down == 'colour'
+          assign is_color = true
+          assign value_class = 'swatch'
+        elsif name_down == 'size'
+          assign is_size = true
+          assign value_class = 'box'
+        endif
+        assign group_id = 'Option-' | append: section_id | append: '-' | append: forloop.index
+      -%}
+      <fieldset class="variant-picker__group{% if is_color %} variant-picker__group--color{% elsif is_size %} variant-picker__group--size{% endif %}">
+        <legend class="variant-picker__legend">
+          <span class="variant-picker__name">{{ option.name | escape }}</span>
+          <span class="variant-picker__sep" aria-hidden="true">—</span>
+          <span class="variant-picker__value{% if is_size %} visually-hidden{% endif %}" data-selected>{{ option.selected_value | escape }}</span>
+        </legend>
+        {%- if is_size and guide != blank -%}
+          <button type="button" class="variant-picker__guide" data-size-guide aria-haspopup="dialog" aria-controls="{{ guide_id }}" aria-expanded="false">
+            {%- render 'icon', name: 'ruler' -%}
+            {{- 'products.product.size_guide' | t -}}
+          </button>
+        {%- endif -%}
+        <div class="variant-picker__values">
+          {%- for value in option.values -%}
+            {%- assign input_id = group_id | append: '-' | append: forloop.index -%}
+            <input
+              class="variant-picker__input visually-hidden"
+              type="radio"
+              id="{{ input_id }}"
+              name="{{ group_id }}"
+              value="{{ value | escape }}"
+              {% if option.selected_value == value %}checked{% endif %}
+            >
+            <label class="variant-picker__{{ value_class }}{% unless value.available %} is-unavailable{% endunless %}" for="{{ input_id }}">
+              {%- if is_color -%}
+                {%- liquid
+                  assign swatch_style = ''
+                  if value.swatch.color != blank
+                    assign swatch_style = '--swatch: ' | append: value.swatch.color | append: ';'
+                  elsif value.swatch.image != blank
+                    assign swatch_url = value.swatch.image | image_url: width: 80
+                    assign swatch_style = '--swatch-image: url(' | append: swatch_url | append: ');'
+                  endif
+                -%}
+                <span class="variant-picker__dot" style="{{ swatch_style }}" aria-hidden="true">
+                  {%- if swatch_style == '' -%}{{ value | slice: 0 | upcase }}{%- endif -%}
+                </span>
+                <span class="visually-hidden">{{ value | escape }}</span>
+              {%- else -%}
+                {{- value | escape -}}
+              {%- endif -%}
+              <span class="visually-hidden" data-unavailable-text{% if value.available %} hidden{% endif %}> {{ 'products.sold_out' | t }}</span>
+            </label>
+          {%- endfor -%}
+        </div>
+      </fieldset>
+    {%- endfor -%}
+    {%- if guide != blank -%}
+      {%- render 'size-guide', guide: guide, id: guide_id -%}
+    {%- endif -%}
+    <script type="application/json" data-variants>
+      [
+        {%- for v in product.variants -%}
+          {"id":{{ v.id }},"options":{{ v.options | json }},"available":{{ v.available | json }}}
+          {%- unless forloop.last %},{% endunless -%}
+        {%- endfor -%}
+      ]
+    </script>
+  </variant-picker>
+  <script src="{{ 'variant-picker.js' | asset_url }}" defer></script>
+{%- endunless -%}

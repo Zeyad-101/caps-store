@@ -1,0 +1,61 @@
+{% doc %}
+  Size guide dialog. The guide is a "Size guide" metaobject with title, table (JSON), image and note. The table is
+  either a list of rows keyed by column ({"size": "7", "cm": 56}) or { "columns": [...], "rows": [[...], ...] };
+  both become a real <table>.
+
+  @param {metaobject} guide - The size_guide metaobject.
+  @param {string} id - The dialog id.
+
+  @example
+  {% render 'size-guide', guide: product.metafields.custom.size_guide.value, id: 'SizeGuide-main' %}
+{% enddoc %}
+
+{%- liquid
+  assign table = guide.table.value
+  assign guide_title = guide.title.value | strip
+  if guide_title == blank
+    assign guide_title = 'products.product.size_guide' | t
+  endif
+-%}
+<dialog class="size-guide" id="{{ id }}" aria-labelledby="{{ id }}-title">
+  <div class="size-guide__head">
+    <h2 class="size-guide__title" id="{{ id }}-title">{{ guide_title | escape }}</h2>
+    <button type="button" class="size-guide__close" data-close aria-label="{{ 'products.product.close' | t }}">{% render 'icon', name: 'x' %}</button>
+  </div>
+  <div class="size-guide__body">
+    {%- if table != blank -%}
+      <div class="size-guide__scroll" tabindex="0" role="region" aria-label="{{ 'products.size_guide.table_label' | t }}">
+        <table class="size-guide__table">
+          {%- if table.columns -%}
+            <thead><tr>{%- for col in table.columns -%}<th scope="col">{{ col | escape }}</th>{%- endfor -%}</tr></thead>
+            <tbody>
+              {%- for row in table.rows -%}
+                <tr>{%- for cell in row -%}{%- if forloop.first -%}<th scope="row">{{ cell | escape }}</th>{%- else -%}<td>{{ cell | escape }}</td>{%- endif -%}{%- endfor -%}</tr>
+              {%- endfor -%}
+            </tbody>
+          {%- else -%}
+            <thead>
+              <tr>
+                {%- for pair in table.first -%}
+                  {%- assign head = pair[0] | replace: '_', ' ' -%}
+                  <th scope="col">{% if head.size <= 2 %}{{ head | upcase }}{% else %}{{ head | capitalize }}{% endif %}</th>
+                {%- endfor -%}
+              </tr>
+            </thead>
+            <tbody>
+              {%- for row in table -%}
+                <tr>{%- for pair in row -%}{%- if forloop.first -%}<th scope="row">{{ pair[1] | escape }}</th>{%- else -%}<td>{{ pair[1] | escape }}</td>{%- endif -%}{%- endfor -%}</tr>
+              {%- endfor -%}
+            </tbody>
+          {%- endif -%}
+        </table>
+      </div>
+    {%- endif -%}
+    {%- if guide.image.value != blank -%}
+      {{- guide.image.value | image_url: width: 960 | image_tag: loading: 'lazy', class: 'size-guide__image', sizes: '(min-width: 640px) 560px, 100vw' -}}
+    {%- endif -%}
+    {%- if guide.note.value != blank -%}
+      <p class="size-guide__note">{{ guide.note.value | escape | newline_to_br }}</p>
+    {%- endif -%}
+  </div>
+</dialog>

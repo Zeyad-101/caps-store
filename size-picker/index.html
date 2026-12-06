@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shopify size picker — demo</title>
+  <link rel="stylesheet" href="assets/variant-picker.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--color-ink); background: var(--color-paper); }
+    main { display: grid; gap: 24px; max-width: 1040px; margin: 0 auto; padding: 16px; }
+    @media (min-width: 900px) { main { grid-template-columns: 7fr 5fr; gap: 48px; padding: 48px 24px; align-items: start; } }
+    .art { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 16px; background: #f4f4f4; }
+    .art svg { width: 70%; height: auto; }
+    .info { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+    h1 { margin: 0; font-size: 28px; }
+    .price { margin: 0; font-size: 22px; font-weight: 600; }
+    .buy { min-height: 56px; width: 100%; border: 0; border-radius: 999px; font: inherit; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: #000; }
+    .buy:disabled { color: var(--color-concrete); background: var(--color-fog); }
+    .note { margin: 0; font-size: 13px; color: var(--color-concrete); }
+    .size-guide__title { font-size: 20px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="art">
+      <svg viewBox="0 0 320 200" role="img" aria-label="Drawing of a cap">
+        <path id="crown" d="M60 130C60 60 105 30 160 30s100 30 100 100z" fill="#1f2a44"/>
+        <path d="M160 32v98M112 46c-14 22-22 52-22 84M208 46c14 22 22 52 22 84" stroke="#ffffff33" stroke-width="2" fill="none"/>
+        <ellipse cx="160" cy="31" rx="9" ry="5" fill="#111"/>
+        <path d="M52 130h216c20 6 34 18 36 34-40 14-248 14-288 0 2-16 16-28 36-34z" fill="#111"/>
+      </svg>
+    </div>
+
+    <div class="info">
+      <h1>Classic Fitted Cap</h1>
+      <p class="price">$30.00</p>
+
+      <variant-picker class="variant-picker" data-section-id="demo"></variant-picker>
+
+      <form data-product-form="demo" onsubmit="return false">
+        <input type="hidden" name="id">
+        <button class="buy" type="submit">Add to bag</button>
+      </form>
+      <p class="note">Demo with a made-up product. Nothing is sold or saved.</p>
+    </div>
+  </main>
+
+  <script>
+    // Builds the same markup snippets/variant-picker.liquid renders in a theme, from made-up product data.
+    const sizes = ['6 7/8', '7', '7 1/8', '7 1/4', '7 3/8', '7 1/2', '7 5/8', '7 3/4', '7 7/8', '8'];
+    const colors = { Navy: { hex: '#1f2a44', soldOut: ['7 7/8'] }, Sand: { hex: '#c8b89a', soldOut: ['7', '8'] } };
+
+    const variants = Object.entries(colors).flatMap(([color, { soldOut }], c) =>
+      sizes.map((size, s) => ({ id: c * 100 + s + 1, options: [color, size], available: !soldOut.includes(size) })));
+
+    const value = (group, k, name, cls, content) => `
+      <input class="variant-picker__input visually-hidden" type="radio" id="o${group}-${k}" name="o${group}" value="${name}" ${k === 0 ? 'checked' : ''}>
+      <label class="variant-picker__${cls}" for="o${group}-${k}">${content}<span class="visually-hidden" data-unavailable-text hidden> Sold out</span></label>`;
+
+    const group = (name, cls, extra, values) => `
+      <fieldset class="variant-picker__group variant-picker__group--${name.toLowerCase()}">
+        <legend class="variant-picker__legend">
+          <span class="variant-picker__name">${name}</span>
+          <span class="variant-picker__sep" aria-hidden="true">—</span>
+          <span class="variant-picker__value ${cls === 'box' ? 'visually-hidden' : ''}" data-selected></span>
+        </legend>
+        ${extra}
+        <div class="variant-picker__values">${values}</div>
+      </fieldset>`;
+
+    const swatches = Object.entries(colors).map(([name, { hex }], k) =>
+      value(1, k, name, 'swatch', `<span class="variant-picker__dot" style="--swatch: ${hex}" aria-hidden="true"></span><span class="visually-hidden">${name}</span>`)).join('');
+
+    const guideButton = `
+      <button type="button" class="variant-picker__guide" data-size-guide aria-haspopup="dialog" aria-controls="guide" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/></svg>
+        Size guide
+      </button>`;
+
+    const dialog = `
+      <dialog class="size-guide" id="guide" aria-labelledby="guide-title">
+        <div class="size-guide__head">
+          <h2 class="size-guide__title" id="guide-title">Fitted cap size guide</h2>
+          <button type="button" class="size-guide__close" data-close aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="size-guide__body">
+          <div class="size-guide__scroll" tabindex="0" role="region" aria-label="Size chart">
+            <table class="size-guide__table">
+              <thead><tr><th scope="col">Size</th><th scope="col">Head, cm</th></tr></thead>
+              <tbody>${sizes.map((size, k) => `<tr><th scope="row">${size}</th><td>${55 + k}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+          <p class="size-guide__note">Measure around your head, just above the eyebrows.</p>
+        </div>
+      </dialog>`;
+
+    const picker = document.querySelector('variant-picker');
+    picker.innerHTML =
+      group('Color', 'swatch', '', swatches) +
+      group('Size', 'box', guideButton, sizes.map((size, k) => value(2, k, size, 'box', size)).join('')) +
+      dialog +
+      `<script type="application/json" data-variants>${JSON.stringify(variants)}<\/script>`;
+
+    picker.addEventListener('variant:change', ({ detail: { variant } }) => {
+      const button = document.querySelector('.buy');
+      button.disabled = !variant?.available;
+      button.textContent = variant?.available ? 'Add to bag' : 'Sold out';
+      if (variant) document.getElementById('crown').setAttribute('fill', colors[variant.options[0]].hex);
+    });
+  </script>
+  <script src="assets/variant-picker.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "products": {
+    "sold_out": "Sold out",
+    "product": {
+      "size_guide": "Size guide",
+      "close": "Close"
+    },
+    "size_guide": {
+      "table_label": "Size chart (scrolls sideways)"
+    }
+  }
+}
